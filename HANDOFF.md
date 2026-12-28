@@ -1,5 +1,5 @@
 # Handoff
-**Batches 1 to 3 live. Batch 4 (the big look, people and animals, trails, world map, bigger districts, new UI) is done on branch `batch-4`; it goes live when that is merged into `main`.** Live at https://decuwu.github.io/ordinary-lives/ (GitHub Pages, `main` branch root). Backup zip: `D:\Claude Workspace\ordinary-lives` (when the PC folder is connected). The long plan is in ROADMAP.md.
+**Batches 1 to 4 live.** Batch 4 was the big look, people and animals, trails, world map, bigger districts, new UI. Not yet checked on a real iPhone: ask how fast and how hot it runs. Live at https://decuwu.github.io/ordinary-lives/ (GitHub Pages, `main` branch root). Backup zip: `D:\Claude Workspace\ordinary-lives` (when the PC folder is connected). The long plan is in ROADMAP.md.
 
 ## Decisions (from the user)
 - Look: a real-life miniature (tilt shift, soft light) over the painterly isometric style, long shadows, seasons, dark lamplit nights.
