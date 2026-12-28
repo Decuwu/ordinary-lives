@@ -1,4 +1,5 @@
 // Drawing parts shared by the town looks: street furniture, roofs, ground and wall textures. Nothing here runs until called.
+import { BENCHES, SWINGS } from '../seats.js';
 import { HALF } from '../world.js';
 
 // ---- solid shapes
@@ -66,11 +67,12 @@ export function playground(G, p, a, b) { // swings, a climbing tower with a slid
   const s = p.d < 15 ? .65 : 1;
   for (const o of [-3, 2]) { G.rod([p.x - 6, 0, p.z + o * s], [p.x - 5, 3, p.z + o * s], .09, .09, a); G.rod([p.x - 4, 0, p.z + o * s], [p.x - 5, 3, p.z + o * s], .09, .09, a); }
   G.rod([p.x - 5, 3, p.z - 3 * s], [p.x - 5, 3, p.z + 2 * s], .09, .09, b);
-  for (const o of [-1.8, .8]) { G.box(p.x - 5, .6, p.z + o * s, .5, .1, .9, '#3f5f7a'); for (const q of [-.4, .4]) G.rod([p.x - 5, .6, p.z + o * s + q], [p.x - 5, 3, p.z + o * s + q], .025, .025, '#77727a'); }
+  for (const o of [-1.8, .8]) { SWINGS.push([p.x - 5, p.z + o * s]); G.box(p.x - 5, .6, p.z + o * s, .5, .1, .9, '#3f5f7a'); for (const q of [-.4, .4]) G.rod([p.x - 5, .6, p.z + o * s + q], [p.x - 5, 3, p.z + o * s + q], .025, .025, '#77727a'); }
   G.box(p.x + 3, 0, p.z - 2 * s, 1.6, 2.4, 1.6, a); G.box(p.x + 3, 2.4, p.z - 2 * s, 2.2, 1.3, 2.2, b, 0, .1); G.box(p.x + 3, .9, p.z + 1.4 * s, .9, .1, 4 * s, '#d9d3c8', 0, 1, 1, .5);
   G.box(p.x + 6, 0, p.z + 3 * s, 3, .35, 2.6, '#7a6248'); G.box(p.x + 6, .3, p.z + 3 * s, 2.6, .08, 2.2, '#d9bd8a');
 }
 export function bench(G, x, z, a, col = '#7a5e42', leg = '#3a363c') {
+  BENCHES.push([x, z, a]);
   G.box(x, .42, z, 1.9, .09, .5, col, a); G.box(x, 0, z, 1.5, .42, .3, leg, a); G.box(x - Math.sin(a) * .25, .5, z - Math.cos(a) * .25, 1.9, .5, .07, col, a);
 }
 export function fence(G, x1, z1, x2, z2, col, h) {

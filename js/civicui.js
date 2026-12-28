@@ -46,6 +46,7 @@ export function installCivic(UI) {
   UI.prototype.v_country = function () { return this.ctab === 'pol' ? politics(this) : this.ctab === 'ball' ? football(this) : v_country.call(this); };
   UI.prototype.act = function (a, v, el) {
     const S = this.G.S, redraw = () => { this.html = ''; this.render(1); };
+    if (a === 'dist' || a === 'dist3') this.ctab = '';
     if (a === 'ctab') { this.ctab = v; this.arg = {}; this.html = ''; document.querySelector('#body').scrollTop = 0; return this.render(1); }
     if (a === 'propyes' || a === 'propno') { Pol.decide(S, a === 'propyes'); return redraw(); }
     if (a === 'govauto') { const P = Pol.ensure(S); P.auto = !P.auto; if (P.auto) Pol.decide(S, true); return redraw(); }

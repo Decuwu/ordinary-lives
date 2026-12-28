@@ -35,7 +35,7 @@ const FIRM = ['Fenwick Services', 'Halden Group', 'Marlow Works', 'Brightwater']
 // more trades (pushed here so the lists above stay as they were)
 EMPLOY.works.jobs.push(['Electrical fitter', 19, 4]);
 EMPLOY.office.jobs.push(['Payroll clerk', 15, 4]);
-EMPLOY.school.jobs.push(['School librarian', 15, 1]);
+EMPLOY.school.jobs.push(['School librarian', 15, 1], ['Nursery nurse', 13.5, 5]);
 EMPLOY.shop.jobs.push(['Baker', 14, 3]);
 EMPLOY.clinic.jobs.push(['Pharmacist', 31, 2], ['Porter', 12.5, 3]);
 EMPLOY.cafe.jobs.push(['Kitchen porter', 12, 2]);
@@ -74,7 +74,7 @@ export function giveJob(S, p, start = false) {
   const brain = p.edu / 100, L = S.laws, opts = [];
   for (const b of Object.keys(EMPLOY)) { if (p.d !== LOCAL || S.bld[places[b].b].hp < 40 || S.firms?.[b]?.shut) continue; if (b === 'pub' && ageOf(p, S.day) < L.alcoholAge) continue; for (const j of S.open ? S.open[b] : posts(S, b)) if (j[1] < 34 || (p.sk.people > 60 && brain > .6)) opts.push([start ? 5 : 3, b, j]); }
   for (const j of AWAY) if (!S.dis || S.dis.phase !== 'after') opts.push([start ? 2.1 : 1, 'away', j]);
-  const a = ageOf(p, S.day), fit = opts.filter(o => o[2][1] <= (a < 18 ? 12.5 : a < 21 ? 17 : a < 25 ? 30 : 99)).map(o => [o[0] * (o[2][2] > 8 ? 1.5 : 1) * Math.exp(-Math.pow((o[2][1] - (11 + brain * brain * 21)) / 5, 2)) + .001, o]);
+  const a = ageOf(p, S.day), little = p.kids.some(i => { const k = S.byId.get(i); return k && S.day - k.born < 9 * 84; }), fit = opts.filter(o => !(little && (o[1] === 'pub' || o[1] === 'cinema')) && o[2][1] <= (a < 18 ? 12.5 : a < 21 ? 17 : a < 27 ? 27 : a < 32 ? 40 : 99)).map(o => [o[0] * (o[2][2] > 8 ? 1.5 : 1) * Math.exp(-Math.pow((o[2][1] - (11 + brain * brain * 21)) / 5, 2)) + .001, o]);
   if (!fit.length) return null; const [, b, j] = weighted(fit);
   if (S.open && b !== 'away') { const l = S.open[b], e = l.find(x => x[0] === j[0]); e.left = (e.left ?? j[2]) - 1; if (e.left <= 0) l.splice(l.indexOf(e), 1); }
   p.job = { title: j[0], b, wage: j[1], emp: b === 'away' ? pick(EMP[j[0]] || FIRM) : places[b].name, lvl: 0, perf: 50 + p.tr.disc * 20, since: S.day, shift: b === 'away' ? pick([-1, 0, 0, 0, 1]) : EMPLOY[b].shift, rota: b !== 'away' && EMPLOY[b].rota ? 1 : 0 };
@@ -111,7 +111,7 @@ export function household(S, flat, d = LOCAL, group = -1) { // creates a whole h
     if (p.hob.includes('football') || p.hob.includes('running')) p.sk.fitness = clamp(p.sk.fitness + 18, 0, 98); if (p.hob.includes('cooking')) p.sk.cooking = clamp(p.sk.cooking + 20, 0, 98);
     if (a >= 18 && a < S.laws.pension && (group === 8 && p === ppl[0] ? false : (group === 9 && p === ppl[0]) ? false : chance(a < 22 ? .6 : .93))) giveJob(S, p, true);
     if (p.job) p.job.since = day - irange(5, Math.min(900, (a - 17) * 60));
-    p.money = a < 16 ? irange(0, 40) : Math.round(Math.max(20, (p.job ? p.job.wage * 90 * W : 300) * Math.exp(gauss() * .8) * (1 + Math.max(0, a - 25) * .09)));
+    p.money = a < 16 ? irange(0, 40) : Math.round(Math.max(20, (p.job ? p.job.wage * (p.job.wage > 24 ? 120 : 75) * W : 280) * Math.exp(gauss() * 1.05) * (1 + Math.max(0, a - 25) * .07)));
     history(S, p, a); if (d !== LOCAL) p.look.coat = irange(0, 11);
     p.mood = clamp(56 + gauss() * 9, 15, 90); p.at = d === LOCAL ? 'f' + flat : 'far'; if (d === LOCAL) p.need.food = irange(50, 90);
   }

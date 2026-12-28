@@ -1,5 +1,5 @@
 # Handoff
-**Batches 1 to 4 live.** Batch 4 was the big look, people and animals, trails, world map, bigger districts, new UI. Not yet checked on a real iPhone: ask how fast and how hot it runs. Live at https://decuwu.github.io/ordinary-lives/ (GitHub Pages, `main` branch root). Backup zip: `D:\Claude Workspace\ordinary-lives` (when the PC folder is connected). The long plan is in ROADMAP.md.
+**Batches 1 to 4 live. Batch 5 (consequences and polish from the QA notes, `claude/qa-batch-4.md` in the project) is on branch `batch-5`; it goes live when that is merged into `main`.** Not yet checked on a real iPhone: ask how fast and how hot it runs. Live at https://decuwu.github.io/ordinary-lives/ (GitHub Pages, `main` branch root). Backup zip: `D:\Claude Workspace\ordinary-lives` (when the PC folder is connected). The long plan is in ROADMAP.md.
 
 ## Decisions (from the user)
 - Look: a real-life miniature (tilt shift, soft light) over the painterly isometric style, long shadows, seasons, dark lamplit nights.
@@ -10,6 +10,9 @@
 ## How it works
 - `util` calendar (year = 84 days, month = 1 week). `time` the speeds, and how fast people and cars move at each. `world` layout, paths, cordons, free routes. `country` the five million in 12 districts x 11 groups, daily. `laws` every law plus `sup()` = how each person feels about it. `people` creation and jobs. `sim` event-driven lives (heap queue, `makePlan` builds each day, `daily` handles jobs, love, births, deaths, money). `text` thoughts and wording.
 - `life` ties lives together: businesses that thrive or close, illness passed by contact, health and habits, ambitions, pets, weddings, funerals and fairs, weather spells, moving away, inheritance, opinions rubbing off, the town's pulse and what each law change did (`S.effects`). `lifeui` shows it.
+- **Batch 5.** `country` now has `living` (what pay buys), `homes`, `skill`, `serv` (how much of the public services turn up; falls when debt passes 170), `unrest`. `verdict()` is approval: mostly how life is going, only partly the laws; `thanks()` shrinks gratitude for nice laws when the shelves are empty. `forecast()` runs the country two years ahead for the Laws screen. `nation` is luck (`EV`), strikes, riots and the fall of the government: after about two weeks of open revolt a council resets the worst laws and locks lawmaking for 14 days (`locked`). All of it reaches `country` through `C.mod`.
+- `minding` decides who looks after under-nines each day; children follow the person minding them (`startItem` with `with`), or go to nursery or after-school club at the school. Law: `childcare`. Emergency staff work three overlapping shifts (`turn` in `services`).
+- Money that lasts is in `life`: owned homes (`p.own`), business owners (`p.biz`), savings, surprise bills (`purse`). `worth()` is net worth. `together()` moves couples towards how well they suit each other, with affairs. `p.hab` is people getting used to things. `seats` puts people on benches and swings.
 - `services` incidents, units and dispatch; `justice` arrest, court, prison; `works` repairs and roadworks; `callsui` big calls. Shapes of `S.units`, `S.incidents`, `S.sites` are at the top of `services` and `works`.
 - `disaster` phases (warning, impact, after) and meteors; `tsunami` the moving water. `politics`, `sport`, `civicui`, `feedui` (news and following).
 - Drawing: `paint` textures in code, `build3d` meshes, `port` the coast, `render` lighting and people, `vehicles` services and building gear, `post` tilt shift and glow, `audio` sound, `timebar` the dock control.
@@ -23,4 +26,4 @@
 - New state must default lazily so old saves (v 1) keep loading.
 
 ## Tests
-`node tests/run.mjs` (a year), `laws`, `port`, `politics`, `pace` (crowds, cost, packing), `life [curfew|poor|sick] [days]`, `services`, `towns`, `files` (offline list and town layouts), `old.mjs save.json town`. Serve on 8099, then `python3 tests/play.py`, `tests/travel.py`, `tests/shot.py` (pictures; `Q='&t=5'` picks a town). `?notitle` skips the opening globe.
+`node tests/run.mjs` (a year), `laws`, `port`, `politics`, `pace` (crowds, cost, packing), `life [curfew|poor|sick] [days]`, `services`, `towns`, `files` (offline list and town layouts), `balance` (no free lunches in the national model), `lives [seed] [years]` (money, mood, break-ups, childcare, emergency cover), `old.mjs save.json town`. Serve on 8099, then `python3 tests/play.py`, `tests/travel.py`, `tests/shot.py` (pictures; `Q='&t=5'` picks a town). `?notitle` skips the opening globe.

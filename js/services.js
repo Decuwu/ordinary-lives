@@ -9,7 +9,7 @@ import { DAY, clamp, chance, range, irange, pick, hash, dowOf } from './util.js'
 import { places, buildings, flatInfo, roadPath, along, walkPath, setCordons, detour, SHORE, COAST, LOCALE, HALF } from './world.js';
 import { LOCAL } from './country.js';
 import { remember, ageOf, name } from './people.js';
-import * as Sim from './sim.js';
+import * as Sim from './sim.js'; import * as Mind from './minding.js';
 import * as Jus from './justice.js';
 import * as Dis from './disaster.js';
 
@@ -623,15 +623,18 @@ export function hour(S, h) {
   if (C.army && h % 12 === 9 && !S.dis) react(S, 'The soldiers nodded good morning.', 'Another day of uniforms. Keep your head down.', 3, .15);
   refreshCordons(S);
 }
+let ranks = null, rankDay = ''; // turn: 0 to 4, dealt out fairly along the staff list, so a small station is never all on nights
+const turn = (S, p, day) => { const k = LOCAL + '|' + day; if (rankDay !== k) { rankDay = k; ranks = new Map(); for (const b of EMERGENCY) S.people.filter(q => q.alive && q.d === LOCAL && q.job?.b === b && !Mind.minds(S, q, day)).forEach((q, i) => ranks.set(q.id, i % 5)); } return ranks.get(p.id) ?? 4; };
 export function plan(S, p, day, add, H) { // true if the service decides this person's day
   if (p.duty) return true;
   if (p.ward) { add(Math.max(240, S.t - day * DAY), 'ward', 'hospital'); return true; }
-  if (S.dis || !p.job || !EMERGENCY.includes(p.job.b) || p.ill || p.hurt >= 30 || hash(p.id, 90) >= .34 || !Sim.isOpen(S, p.job.b)) return false;
-  // a third of police, firefighters and hospital staff work nights
+  if (S.dis || !p.job || !EMERGENCY.includes(p.job.b) || p.ill || p.hurt >= 30 || Mind.minds(S, p, day) || turn(S, p, day) > 2 || !Sim.isOpen(S, p.job.b)) return false;
+  // three shifts that overlap, so somebody is always there: a third work nights, a quarter work late, the rest work days like everybody else
   const works = d => (dowOf(d) * 3 + p.id) % 7 < S.laws.workDays, early = hash(p.id, 91) * 40;
-  if (works(day - 1)) { add(240, 'work', p.job.b); add(365 + early, 'home', H); add(430 + early, 'sleep', H); add(840 + early, 'wake', H); add(890 + early, 'home', H); }
+  if (turn(S, p, day) === 2) { if (!works(day)) return false; add(500 + early, 'wake', H); add(560 + early, 'home', H); add(885 + early * .5, 'work', p.job.b); add(1400 + early * .7, 'home', H); add(1450 + early, 'sleep', H); return true; }
+  if (works(day - 1)) { add(240, 'work', p.job.b); add(500 + early * .5, 'home', H); add(560 + early, 'sleep', H); add(985 + early, 'wake', H); add(1035 + early, 'tv', H); }
   else { add(470 + early, 'wake', H); add(540 + early, 'home', H); }
-  if (works(day)) add(1050 + early, 'work', p.job.b); else add(1370 + early, 'sleep', H);
+  if (works(day)) add(1335 + early * .5, 'work', p.job.b); else add(1370 + early, 'sleep', H);
   return true;
 }
 export function pos(S, p, t, o) { // people on duty: 0 hidden, 1 walking, 3 standing; -1 = not ours

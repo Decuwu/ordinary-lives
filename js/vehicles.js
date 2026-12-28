@@ -181,22 +181,21 @@ export class Vehicles {
     for (const m of this.mixers) this.put(this.drum, m.x, m.y, m.z, 0, 1, 1, 1, null, -.38, t * 1.6 + m.phase);
     this.flush(this.jib); this.flush(this.digger); this.flush(this.arm); this.flush(this.drum);
   }
+  strollers(S, now) { // the same people models as everywhere else, walking the pavements for the look of it while the real ones move in jumps
+    const F = this.flow || 0; if (F <= 0 || this.busy === undefined) return; const K = this.V.folk, n = walkLanes.length, t = now / 1000, R = this.V.reach; this.cast ||= [];
+    for (let i = 0; i < 420; i++) {
+      const show = clamp((this.busy - hash(i, 41)) * 7); if (show * F < .5) continue; const l = walkLanes[i < 250 || n <= 8 ? i % 8 : 8 + (i * 7) % (n - 8)], L = Math.hypot(l[2] - l[0], l[3] - l[1]); if (L < 6) continue;
+      const dir = i % 2 ? 1 : -1, v = 1.15 + hash(i, 43) * .5, s = frac(hash(i, 42) + dir * t * v / L); if (Math.min(s, 1 - s) * L < 1.5) continue; const vert = l[0] === l[2], o = (hash(i, 44) - .5) * 2.2, x = lerp(l[0], l[2], s) + (vert ? o : 0), z = lerp(l[1], l[3], s) + (vert ? 0 : o); if (Math.abs(x - this.V.x) + Math.abs(z - this.V.z) > R) continue;
+      const key = (K.cold | 0) + K.warm * 2 + K.rainy * 4; let c = this.cast[i]; if (!c || c.key !== key) { c = this.cast[i] = K.look({ id: 7e6 + i, age: 9 + hash(i, 45) * 70, f: hash(i, 46) > .5 }); c.key = key; }
+      const a = vert ? dir > 0 ? 0 : Math.PI : dir > 0 ? Math.PI / 2 : -Math.PI / 2; let pose = c.stoop > .25 ? 8 : 0; if (K.rainy && hash(i, 47) < .6) { pose = 3; K.brolly(x, z, a, c.size * 1.28, 7e6 + i); } K.add(x, z, a, c, now * .0088 / Math.sqrt(c.size) + i, .8, pose, hash(i, 48));
+    }
+  }
   // ---- at an hour a second or faster: a gentle stream of tiny figures on the pavements and soft lights running along the main roads
   flowing(S, t, dt, night) {
-    this.flow = clamp(this.flow + (this.V.coarse ? dt : -dt) * 1.2); const F = this.flow; if (this.crowd) this.crowd.count = 0;
-    if (F <= 0) { if (this.crowd) this.crowd.visible = false; return; }
-    if (!this.crowd) { const g = new Geo(); g.box(0, 0, 0, .34, .7, .24, '#8a8590'); g.box(0, .7, 0, .46, .72, .3, '#fff', 0, .85); g.box(0, 1.44, 0, .28, .3, .28, '#d9b197'); this.crowd = this.inst(g.geometry(), this.V.prop, 600, { col: 1 }); this.cols = ['#b5533f', '#3f5f7a', '#d7a03f', '#4e6b5f', '#7a4a5f', '#c9c3ba', '#38405a', '#8a5a3c'].map(c => new THREE.Color(c)); }
+    this.flow = clamp(this.flow + (this.V.coarse ? dt : -dt) * 1.2); const F = this.flow; if (F <= 0) return;
     const h = (this.V.lm ?? minOf(S.t)) / 60, bump = (at, wide) => Math.exp(-Math.pow((h - at) / wide, 2));
     let busy = clamp(.04 + .5 * smooth(6, 9, h) * (1 - smooth(19, 23.5, h)) + .5 * bump(8, 1) + .55 * bump(17.6, 1.4) + .2 * bump(13, 1.2)); if (S.dis && S.dis.phase !== 'warning') busy *= .25; if (S.laws.curfew && (h > (S.laws.curfew > 1 ? 21 : 23) || h < 5)) busy *= .15;
     this.busy = this.busy === undefined ? busy : this.busy + (busy - this.busy) * Math.min(1, dt * .7);
-    const n = walkLanes.length;
-    for (let i = 0; i < 600; i++) {
-      const show = clamp((this.busy - hash(i, 41)) * 7); if (!show) continue; const l = walkLanes[i < 360 || n <= 8 ? i % 8 : 8 + (i * 7) % (n - 8)], L = Math.hypot(l[2] - l[0], l[3] - l[1]); if (L < 6) continue;
-      const dir = i % 2 ? 1 : -1, s = frac(hash(i, 42) + dir * t * (1.15 + hash(i, 43) * .5) / L), ends = clamp(Math.min(s, 1 - s) * L / 4), k = show * ends * F * 1.2; if (k < .05) continue;
-      const vert = l[0] === l[2], o = (hash(i, 44) - .5) * 2.2;
-      this.put(this.crowd, lerp(l[0], l[2], s) + (vert ? o : 0), 0, lerp(l[1], l[3], s) + (vert ? 0 : o), vert ? dir > 0 ? 0 : Math.PI : dir > 0 ? Math.PI / 2 : -Math.PI / 2, k, k, k, this.cols[i % 8]);
-    }
-    this.flush(this.crowd);
     if (!S.laws.cars || S.dis && S.dis.phase !== 'warning') return;
     for (let r = 0; r < 4 && r < driveLanes.length; r++) {
       const l = driveLanes[r], vert = l[0] === l[2], L = Math.hypot(l[2] - l[0], l[3] - l[1]), count = Math.floor(L / 24);

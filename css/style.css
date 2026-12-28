@@ -38,6 +38,7 @@ body:not([data-level="0"]) #tools [data-a=rot],body:not([data-level="0"]) #tools
 #rate{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,6px);font:600 13px/28px var(--cond);padding:0 14px;border-radius:14px;background:rgba(22,25,36,.78);white-space:nowrap;opacity:0;transition:opacity .3s,transform .3s var(--ease);pointer-events:none;font-variant-numeric:tabular-nums}
 #rate.show,#rate.slow{opacity:1;transform:translate(-50%,0)}
 #rate.slow{color:var(--lamp)}
+#sheet:not([hidden])~#dock #rate{opacity:0}
 .bar2{display:flex;gap:4px}
 #speed button{height:42px;display:grid;place-items:center;border-radius:21px;font:600 14.5px var(--cond);color:var(--dim);transition:color .25s,background .25s}
 #speed>.bar2>button{width:52px;flex:none;background:var(--rise);color:var(--text)}
@@ -172,3 +173,5 @@ body.title :is(#top,#tools,#dock,#toasts,#labels){opacity:0;pointer-events:none}
 @media (min-width:900px){#sheet{left:14px;right:auto;width:410px;margin:0;top:calc(var(--st) + 74px);bottom:20px;height:auto!important}#aimbar{left:14px;right:auto;width:410px;bottom:20px}#toasts{left:auto;right:74px}#grab{height:16px}#grab i{display:none}}
 @media (max-height:480px){#sheet{height:calc(100vh - 150px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.law .ahead{margin-top:6px}
+#labels .on{z-index:2}

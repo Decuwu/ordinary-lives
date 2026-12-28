@@ -2,7 +2,7 @@
 // Everything heavy happens once a day. State lives in S.pol and is created on first use, so old saves load.
 import { clamp, chance, pick, hash, dayOf, YEAR } from './util.js';
 import { LAWS, LAW, show, support, approve } from './laws.js';
-import { DISTRICTS, GROUPS, LOCAL } from './country.js';
+import { DISTRICTS, GROUPS, LOCAL, verdict, thanks } from './country.js';
 import { places } from './world.js';
 import { ageOf, remember } from './people.js';
 import { feat } from './text.js';
@@ -66,13 +66,13 @@ const TILT = [.05, -.1, .05, 0, .1, .05, .25, .2, -.35, .1, .15, .2]; // each di
 // the whole country: every adult group in every district, spread over a range of opinions
 function groupVotes(S, rain) {
   const C = S.country, L = S.laws, age = L.voteAge ?? 18, pts = [[-.45, .3], [0, .4], [.45, .3]];
-  const mat = GROUPS.map(g => approve({ lean: 0, auth: 0, ...g }, L));
+  const mat = GROUPS.map(g => thanks(C, approve({ lean: 0, auth: 0, ...g }, L)));
   return DISTRICTS.map((D, di) => {
     const d = C.d[di], votes = PARTIES.map(() => 0); let cast = 0, able = 0;
     GROUPS.forEach((g, i) => {
       const share = i === 0 ? 0 : i === 1 ? clamp((18 - age) / 8) : i === 2 ? clamp((24 - age) / 6) : clamp((66 - age) / 48 + (i === 10 ? 1 : 0));
       const n = d.count[i] * share; if (n <= 0) return;
-      const app = clamp(50 + mat[i] * 22 + (d.mood[i] - g.m) * .8 - Math.max(0, C.debt - 100) * .05, 0, 100);
+      const app = verdict(C, mat[i], d.mood[i], g.m);
       const turn = clamp((i < 3 ? .46 : i === 10 ? .76 : .63) + Math.abs(app - 50) / 250 + C.shock * .05 - (rain ? .05 : 0), .2, .92);
       const inc = g.inc * D.w, money = g.inc < 300 ? 150 : g.inc > 1000 ? 12000 : 1500;
       for (const [dl, wl] of pts) for (const [da, wa] of pts) {

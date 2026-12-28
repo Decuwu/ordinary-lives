@@ -2,7 +2,7 @@
 // S.jus: { cases: [{ p, kind, vic, ev, st: 'held'|'bail'|'remand', at (when it next moves), day (court day), room: [who attends] }], stats }
 // p.case = 1 while somebody has a case open; p.jail = days left inside (other files read it).
 import { DAY, clamp, chance, range, irange, pick, dowOf } from './util.js';
-import { places } from './world.js';
+import { places, flatInfo, LOCALE } from './world.js';
 import { LOCAL } from './country.js';
 import { remember, ageOf, name } from './people.js';
 import * as Sim from './sim.js';
@@ -17,12 +17,16 @@ export function crime(S, p, kind, victim) {
   const L = S.laws, calls = S.svc?.calls;
   if (calls && (calls.army || calls.curfew) && p.d === LOCAL && chance(.4)) return; // too many uniforms about to risk it
   Life.wronged(S, p, kind, victim);
-  S.crimes = (S.crimes || 0) + 1; if (Svc.onCrime(S, p, kind, victim)) return;
+  report(S, p, kind, victim); S.crimes = (S.crimes || 0) + 1; if (Svc.onCrime(S, p, kind, victim)) return;
   // nobody to send, or too far away to see: settled quickly
   const caught = chance(clamp((kind === 'assault' ? .6 : .32) * (L.police / 100) + .04, 0, .95)) && Sim.isOpen(S, 'police');
   if (!caught) return gotAway(S, p, kind);
   p.rec++; if (L.sentence === 0) { remember(S, p, `Caught for ${kind}. Community service, orange vest and all.`, -10); p.money -= 60; } else { const d = kind === 'curfew breaking' ? 0 : L.sentence === 2 ? irange(6, 20) : kind === 'assault' ? irange(3, 9) : p.rec > 1 ? irange(2, 6) : 0; p.money -= 120; if (d) { p.jail = d; remember(S, p, `Sentenced to ${d} days for ${kind}.`, -24); Sim.news(S, `${name(p)} was jailed for ${d} days for ${kind}.`, 'crime', p.id); if (p.job && chance(.7)) { p.job = null; } Sim.replan(S, p); return; } remember(S, p, `Fined for ${kind}.`, -9); }
   if (kind !== 'curfew breaking') Sim.news(S, `${name(p)} was caught for ${kind}.`, 'crime', p.id);
+}
+function report(S, p, kind, v) { // what the town hears about, whoever did it and whether or not anybody is caught
+  if (p.d !== LOCAL || kind === 'assault' && !v || !chance({ burglary: .9, assault: .7, vandalism: .8, shoplifting: .35 }[kind] || 0)) return; const b = v?.flat >= 0 ? flatInfo(v.flat).b.name : LOCALE.name, shop = places[pick(['shop', 'cafe', 'pub', 'cinema'])].name;
+  Sim.news(S, { burglary: `A flat in ${b} was burgled. Nobody saw a thing.`, assault: v ? `${name(v)} was attacked${places[p.at] ? ' at ' + places[p.at].name : ''}.` : '', vandalism: `Windows smashed at ${shop}.`, shoplifting: `Shoplifters at ${places.shop.name} again.` }[kind] || '', 'crime', null, 0);
 }
 export function gotAway(S, p, kind) { if (kind !== 'assault') remember(S, p, `Got away with ${kind}. Heart still pounding.`, p.tr.kind > .5 ? -7 : 4); }
 export function tempt(S, p) {
