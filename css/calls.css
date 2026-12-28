@@ -1,1 +1,3 @@
 /* the big calls and services panels (callsui.js) */
+.calls .row span:first-child { min-width: 0; }
+.calls .row small { overflow-wrap: anywhere; }

@@ -14,6 +14,10 @@ export const LAWS = [
   { id: 'police', g: 'Public services', name: 'Police funding', min: 0, max: 200, step: 5, def: 100, f: pct, d: 'More crimes solved and fewer committed. Overdo it and people feel watched.', sup: (p, v) => v > 150 ? p.auth * .8 - .2 : (v - 100) / 90 * (.45 + p.auth * .5) },
   { id: 'defence', g: 'Public services', name: 'Civil defence', min: 0, max: 200, step: 5, def: 60, f: pct, d: 'Early warnings, shelters, rescue crews and rebuilding speed.', sup: (p, v) => (v - 60) / 140 * .3 + (p.scared ? (v - 60) / 100 : 0) },
 
+  { id: 'fire', g: 'Public services', name: 'Fire and rescue', min: 0, max: 200, step: 5, def: 100, f: pct, d: 'How many engines there are and how fast they turn out.', sup: (p, v) => (v - 100) / 90 * (p.scared ? .8 : .45) },
+  { id: 'army', g: 'Public services', name: 'Army', min: 0, max: 200, step: 5, def: 60, f: pct, d: 'Trucks and soldiers ready for big disasters and big trouble.', sup: (p, v) => (v - 60) / 140 * (p.auth * .7 + p.lean * .2) },
+  { id: 'courts', g: 'Public services', name: 'Courts', min: 0, max: 200, step: 5, def: 100, f: pct, d: 'Slow courts mean long waits for a hearing.', sup: (p, v) => (v - 100) / 90 * (.3 + p.auth * .2) },
+
   { id: 'workDays', g: 'Work and school', name: 'Working week', min: 2, max: 7, step: 1, def: 5, f: v => v + ' days', d: 'Shorter weeks mean happier people and less output.', sup: (p, v) => p.work ? (5 - v) * .55 - (v < 4 ? p.lean * .3 : 0) : (5 - v) * .1 },
   { id: 'workHours', g: 'Work and school', name: 'Working day', min: 3, max: 14, step: 1, def: 8, f: v => v + ' hours', d: 'Hours in a normal shift.', sup: (p, v) => p.work ? (8 - v) * .33 : (8 - v) * .06 },
   { id: 'workStart', g: 'Work and school', name: 'Work starts at', min: 5, max: 12, step: 1, def: 9, f: hr, d: 'When most shifts begin. Watch the rush hour move.', sup: (p, v) => p.work ? (v < 9 ? (v - 9) * .3 : (v - 9) * .12) : 0 },
