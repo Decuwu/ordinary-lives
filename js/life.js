@@ -197,6 +197,7 @@ export function daily(S) {
     const a = ageOf(p, N); bodyDaily(S, p, a); if (p.flat >= 0) { if (!at.has(p.flat)) at.set(p.flat, []); at.get(p.flat).push(p); } if (a > 17) spend(S, 'shop', 8.5 * S.country.prices * (p.money < 0 ? .6 : 1)); if ((p.id + N) % 7 === 0) aimWeek(S, p, a);
     if (a < 15 && p.par.length) { const q = S.byId.get(p.par[(N + p.id) % p.par.length]); if (q?.alive) { p.tr.calm = clamp(p.tr.calm + (q.mood - 55) * .00006, .04, .96); p.tr.kind = clamp(p.tr.kind + ((p.rel[q.id]?.a ?? 50) - 50) * .00005, .04, .96); if (q.edu > 60) p.tr.curious = clamp(p.tr.curious + .0004, .04, .96); } } // children grow into the home they have
   }
+  const c = S.country.cyc || 0, was = S.times || 0, now = c < -.05 ? -1 : c > .045 ? 1 : Math.abs(c) < .02 ? 0 : was; if (now !== was) { S.times = now; news(S, now < 0 ? 'Merrow has slipped into a recession. Orders are drying up.' : now > 0 ? 'The economy is booming. Firms cannot hire fast enough.' : was < 0 ? 'The recession is over, say the economists.' : 'The boom is cooling off.', 'work', null, 1); }
   bugsDaily(S, A); spellDaily(S, A); petsDaily(S, at); gatherDaily(S); pulse(S, A); const gone = leaving(S, A); if (dowOf(N) === 0) firmsWeek(S); return gone;
 }
 

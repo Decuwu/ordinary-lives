@@ -40,17 +40,18 @@ export function stepCountry(S) {
   const C = S.country, L = S.laws, m = mixOf(L), soft = (k, target, r) => { C[k] = lerp(C[k], target, r); };
   const hours = L.workDays * L.workHours, winter = Math.max(0, S.season ? S.season.cold : 0);
   C.shock *= .955; C.fear *= .96;
+  C.cyc = clamp((C.cyc || 0) * .988 + gauss() * .0042, -.09, .07); // good years and bad years come round by themselves
   // energy
   const supply = clamp(m.s / 90, 0, 1);
   soft('reliable', clamp(supply * (1 - Math.max(0, m.renew - .5) * (.35 + winter * .7)) - C.shock * .4, 0, 1), .4);
   soft('energy', (m.coal * .9 + m.gas * 1.08 + m.nuclear * 1.35 + m.renew * .82) * (1 + (1 - supply) * 1.6) + C.shock * .8 || 2.4, .2);
   // work and output
-  const u = 4.2 + Math.max(0, L.minWage - 13) * .75 + Math.max(0, L.incomeTax - 25) * .11 + Math.max(0, L.benefit - 140) * .018 + Math.max(0, hours - 44) * .12 + (C.energy - 1) * 3 + C.shock * 26 + Math.max(0, C.infl - 5) * .25 - (L.migration - 1) * .25 - Math.max(0, 40 - hours) * .03;
+  const u = 4.2 + Math.max(0, L.minWage - 13) * .75 + Math.max(0, L.incomeTax - 25) * .11 + Math.max(0, L.benefit - 140) * .018 + Math.max(0, hours - 44) * .12 + (C.energy - 1) * 3 + C.shock * 26 - C.cyc * 45 + Math.max(0, C.infl - 5) * .25 - (L.migration - 1) * .25 - Math.max(0, 40 - hours) * .03;
   soft('u', clamp(u, 1.8, 65), .09);
-  soft('gdp', 100 * (1 - C.u / 100) / .954 * Math.pow(hours / 40, .62) * (1 - Math.max(0, L.incomeTax - 20) * .0035) * (.93 + .07 * L.edu / 100) * (.5 + .5 * C.reliable) * (1 + (67 < L.pension ? .002 : .004) * (L.pension - 67)) * (1 - C.shock * .55), .08);
+  soft('gdp', 100 * (1 - C.u / 100) / .954 * Math.pow(hours / 40, .62) * (1 - Math.max(0, L.incomeTax - 20) * .0035) * (.93 + .07 * L.edu / 100) * (.5 + .5 * C.reliable) * (1 + (67 < L.pension ? .002 : .004) * (L.pension - 67)) * (1 - C.shock * .55) * (1 + C.cyc), .08);
   // public money, as % of the economy
   const tax = L.incomeTax * .9 * (C.gdp / 100) + 19 + (L.drugs === 2 ? .8 : 0), retired = C.d.reduce((a, d) => a + d.count[10], 0) / total(C);
-  const spend = L.health * .083 + L.edu * .05 + L.police * .022 + L.defence * .011 + L.benefit * C.u * .0028 + retired * 52 * (1 - (L.pension - 67) * .03) + 8.6 + L.lamps * .15 + (L.sentence) * .3 + C.shock * 12;
+  const spend = L.health * .083 + L.edu * .05 + L.police * .022 + L.defence * .011 + L.benefit * C.u * .0028 + retired * 52 * (1 - (L.pension - 67) * .03) + 8.6 + L.lamps * .15 + (L.sentence) * .3 + C.shock * 12 + ((L.fire ?? 100) - 100) * .008 + ((L.army ?? 60) - 60) * .022 + ((L.courts ?? 100) - 100) * .005 + (L.jabs === 2 ? .15 : 0);
   soft('balance', tax - spend, .15); C.debt = clamp(C.debt - C.balance / 84, 0, 400);
   soft('infl', clamp(2 + Math.max(0, L.minWage - 12) * .35 + (C.energy - 1) * 5 + Math.max(0, -C.balance - 3) * .3 + Math.max(0, C.debt - 120) * .03 + C.shock * 14 - Math.max(0, C.u - 5) * .08, -3, 60), .06);
   C.prices *= 1 + (C.infl - 2) / 100 / 84; // measured against normal wage growth
