@@ -150,6 +150,22 @@ export function finished(S, p, h) { // something is over: what it leaves behind
   else if (A === 'wedding') remember(S, p, pick(['Cried at the vows. Blamed the confetti.', 'What a wedding. My feet are ruined.']), 10); else if (A === 'funeral' && h > .3) remember(S, p, pick(['Said goodbye today. The sun came out, which felt rude.', 'We told stories about them until it stopped hurting for a minute.']), -4);
 }
 
+// ---- spells of weather that change how everybody lives for a few days
+const SPELL = { heat: { off: 9, news: 'A heatwave has settled over the town. Drink water and check on the old.' }, freeze: { off: -9, news: 'A hard freeze is coming. Pipes, pavements and gas bills beware.' }, storm: { off: 0, news: 'Storm warning. Tie down the bins and stay in if you can.' } };
+export function weather(S, W) { // every hour, after the day's temperature is worked out
+  const P = S.spell; if (!P) return; if (S.t >= P.until) { S.spell = null; if (P.k === 'freeze') news(S, 'The thaw is here. Gutters running everywhere.', 'local'); return; } W.temp += SPELL[P.k].off * Math.min(1, (S.t - P.t) / 600, (P.until - S.t) / 600); if (P.k === 'heat') { W.k = 'clear'; W.until = Math.max(W.until, S.t + 60); } else if (P.k === 'storm') { W.k = W.temp < .5 ? 'snow' : 'rain'; W.until = Math.max(W.until, S.t + 60); if (chance(.05 * (1.2 - S.country.reliable * .6)) && !S.out) { S.out = 1; news(S, 'The storm has brought a line down. No power across the district.', 'energy', null, 1); } }
+}
+export const snowDay = (S, day) => S.snowDay === day;
+function spellDaily(S, A) {
+  const N = S.day, s = S.season, P = S.spell; if (!P && !S.dis && chance(.022)) { const k = weighted([[s.warm > .6 ? 3 : 0, 'heat'], [s.cold > .6 ? 3 : 0, 'freeze'], [1.2, 'storm']]); S.spell = { k, t: S.t, until: S.t + DAY * (k === 'storm' ? range(.8, 1.8) : range(3, 7)) }; news(S, SPELL[k].news, 'local', null, 1); }
+  if (P?.k === 'heat') for (const p of A) { const a = ageOf(p, N); if (a > 68 && !p.ill && chance(.012 * frail(p, a))) { p.ill = { n: 'heat exhaustion', d: 4, r: .006 }; remember(S, p, 'The flat was an oven. The room started to tilt.', -11); } else if (a > 4 && a < 14 && chance(.05)) remember(S, p, 'Ice lolly for breakfast. ICE LOLLY. FOR BREAKFAST.', 9); }
+  if ((S.snow > .55 || P?.k === 'freeze' && S.snow > .3) && dowOf(N) < 5 && S.snowDay !== N - 1 && chance(.5) && !S.dis) { S.snowDay = N; news(S, `${places.school.name} is closed. Snow day!`, 'local', null, 1, 'school'); for (const p of A) { const a = ageOf(p, N); if (a > 4 && a < 17) remember(S, p, 'SNOW DAY.', 13); } }
+  if (P?.k === 'storm' || P?.k === 'freeze' || S.snow > .5) for (const p of A) if (!p.hurt && chance(.0006 * (ageOf(p, N) > 65 ? 3 : 1))) { p.hurt = irange(15, 40); remember(S, p, P?.k === 'storm' ? 'A roof tile missed my head and found my shoulder.' : 'Went over on the ice in front of the whole bus queue.', -10); }
+}
+export function inherit(S, p) { // what somebody leaves behind goes to the people they leave behind
+  const left = Math.round(p.money - 900); p.money = 0; if (left < 60) return; const live = i => { const q = S.byId.get(i); return q?.alive ? q : null; }, to = live(p.partner) ? [live(p.partner)] : p.kids.map(live).filter(Boolean); if (!to.length) return; const each = Math.round(left / to.length); for (const q of to) { q.money += each; if (each > 400 && ageOf(q, S.day) > 15) remember(S, q, `${p.fn} left me £${each.toLocaleString('en-GB')}. I would rather have them back.`, -3, p.id); }
+}
+
 // ---- moving away: when a town stops working for people, they go
 function leaving(S, A) {
   if (S.dis || S.day % 2) return; const N = S.day, gone = new Set(); for (const p of A) {
@@ -181,7 +197,7 @@ export function daily(S) {
     const a = ageOf(p, N); bodyDaily(S, p, a); if (p.flat >= 0) { if (!at.has(p.flat)) at.set(p.flat, []); at.get(p.flat).push(p); } if (a > 17) spend(S, 'shop', 8.5 * S.country.prices * (p.money < 0 ? .6 : 1)); if ((p.id + N) % 7 === 0) aimWeek(S, p, a);
     if (a < 15 && p.par.length) { const q = S.byId.get(p.par[(N + p.id) % p.par.length]); if (q?.alive) { p.tr.calm = clamp(p.tr.calm + (q.mood - 55) * .00006, .04, .96); p.tr.kind = clamp(p.tr.kind + ((p.rel[q.id]?.a ?? 50) - 50) * .00005, .04, .96); if (q.edu > 60) p.tr.curious = clamp(p.tr.curious + .0004, .04, .96); } } // children grow into the home they have
   }
-  bugsDaily(S, A); petsDaily(S, at); gatherDaily(S); pulse(S, A); const gone = leaving(S, A); if (dowOf(N) === 0) firmsWeek(S); return gone;
+  bugsDaily(S, A); spellDaily(S, A); petsDaily(S, at); gatherDaily(S); pulse(S, A); const gone = leaving(S, A); if (dowOf(N) === 0) firmsWeek(S); return gone;
 }
 
 // ---- why somebody feels the way they do, strongest first, for the person screen: [[text, points]]
