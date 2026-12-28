@@ -3,4 +3,5 @@ import karsk from './karsk.js'; import selwick from './selwick.js';
 import aldermere from './aldermere.js';
 import sandholm from './sandholm.js';
 import brask from './brask.js';
-export const DEFS = { 0: karsk, 1: aldermere, 3: selwick, 5: brask, 6: sandholm };
+import vell from './vell.js';
+export const DEFS = { 0: karsk, 1: aldermere, 3: selwick, 5: brask, 6: sandholm, 9: vell };
