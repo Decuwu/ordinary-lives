@@ -6,8 +6,12 @@
 //   signs(sg)            sg(placeId, text, background, colour, width, y, offsetFromWall, xShift)
 //   far(box, r)          background blocks in the haze; box = Geo.box
 //   smoke: [[x, y, z]]   chimneys that smoke while coal is burnt
+//   trims(b, Geo)        a building's roof and details, as a geometry; return null for the usual ones
+//   walls: { kind: rand => canvas }   the town's own wall textures (DEF.walls lists the kinds it uses)
 //   boats: [[x, z, angle, length, colour]], ferry: 1, lighthouse: [x, z]   coastal towns only
 //   terraced: 1          draw flats named row with pitched roofs (rowTrims)
 import { TOWN } from '../world.js';
+import aldermere from './aldermere.look.js';
 const LOOKS = {};
+LOOKS[1] = aldermere;
 export const LOOK = LOOKS[TOWN] || {};

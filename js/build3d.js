@@ -20,6 +20,7 @@ export const LIT0 = 832;
 export function wallGeo(b) { // quads ordered floor by floor so a rebuild can rise a storey at a time
   const p = [], n = [], uv = [], w = [], ix = [], fl = b.floors, H = b.h - .6, fh = H / fl, cw = b.tex === 'panel' ? BAY : b.floors < 4 && b.h / b.floors > 3.4 ? 4 : 3; const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, nx = Math.round(b.w / cw), nz = Math.round(b.d / cw);
   const faces = [[[x0, z1], [x1, z1], [0, 0, 1], nx, 0, 'z'], [[x1, z0], [x0, z0], [0, 0, -1], nx, 1, 'z'], [[x1, z1], [x1, z0], [1, 0, 0], nz, 0, 'x'], [[x0, z0], [x0, z1], [-1, 0, 0], nz, 1, 'x']];
+  if (b.len) for (const F of faces) if (F[5] === (b.axis === 'x' ? 'z' : 'x')) F[3] = 32; // flats of another shape: window columns must match flat numbers
   for (let f = 0; f < fl; f++) for (const [a, c, m, cols, side, ax] of faces) {
     const k = p.length / 3, y0 = f * fh, y1 = f === fl - 1 ? b.h : y0 + fh, v1 = f === fl - 1 ? f + 1 + .6 / fh * .3 : f + 1, main = !b.flats || ax !== b.axis === true, flip = b.flats && ((ax === 'z' && side === 1) || (ax === 'x' && side === 0));
     const isMain = b.flats && ((b.axis === 'x' && ax === 'z') || (b.axis === 'z' && ax === 'x')), u0 = flip ? cols : 0, u1 = flip ? 0 : cols, base = isMain ? b.flatBase + side * 8 : -1;
@@ -28,6 +29,7 @@ export function wallGeo(b) { // quads ordered floor by floor so a rebuild can ri
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aWin', new THREE.Float32BufferAttribute(w, 2)); g.setIndex(ix); g.userData = { floors: fl, fh }; return g;
 }
 export function trims(b) { // roof, porches, balconies, signs of life
+  if (LOOK.trims) { const own = LOOK.trims(b, Geo); if (own) return own; } // a town's own roofs (towns/looks.js)
   const G = new Geo(), r = mulberry(b.idx + 400), T = b.h, { x, z, w, d } = b, roof = b.flats ? '#4a4650' : b.tex === 'brick' ? '#4d4448' : '#565059', lip = b.flats ? '#8b8482' : '#7d736c'; G.quad([x - w / 2, T - .5, z + d / 2], [x + w / 2, T - .5, z + d / 2], [x + w / 2, T - .5, z - d / 2], [x - w / 2, T - .5, z - d / 2], roof);
   for (const s of [-1, 1]) { G.box(x, T - .5, z + s * (d / 2 - .1), w + .5, .75, .45, lip); G.box(x + s * (w / 2 - .1), T - .5, z, .45, .75, d + .5, lip); }
   const at = (u, v) => b.axis === 'z' ? [x + v, z + u] : [x + u, z + v];
