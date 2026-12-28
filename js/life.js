@@ -71,9 +71,9 @@ export const sickDay = (S, p) => p.job && (p.ill || p.hurt >= 30) ? p.job.wage *
 export const smokes = p => p.smoke ?? hash(p.id, 71) < .2;
 export function afterPub(S, p) { p.drink = clamp((p.drink || 0) + (p.rules.dry ? 0 : p.mood < 42 ? 4 : 1.1), 0, 100); }
 function bodyDaily(S, p, a) {
-  const C = S.country, smoke = smokes(p) && a > 15, D = p.drink || 0; p.health ??= 90; const polluted = C.d[LOCAL].pollution;
+  const C = S.country, smoke = smokes(p) && a > 15, D = p.drink || 0; const polluted = C.d[LOCAL].pollution;
   const to = clamp(101 - Math.max(0, a - 32) * .62 - (smoke ? 13 : 0) - D * .16 - Math.max(0, polluted - 14) * .22 - (p.money < 0 ? 5 : 0) - (p.mood < 35 ? 6 : 0) + (p.sk.fitness - 40) * .13 + (S.laws.health - 100) * .05 - (p.chill ? 5 : 0), 5, 100);
-  p.health = lerp(p.health, to, .025); if (D) p.drink = Math.max(0, D - (.5 + S.laws.health / 260 + (p.mood > 60 ? .5 : 0))); p.sk.fitness = clamp(p.sk.fitness - .06, 0, 100);
+  p.health = p.health === undefined ? to : lerp(p.health, to, .025); if (D) p.drink = Math.max(0, D - (.5 + S.laws.health / 260 + (p.mood > 60 ? .5 : 0))); p.sk.fitness = clamp(p.sk.fitness - .06, 0, 100);
   if (D > 62 && chance(.02)) { remember(S, p, 'I said one drink. It is never one drink.', -8); if (p.job) p.job.perf = clamp(p.job.perf - 5, 0, 100); }
   if (D > 55 && chance(.006 * S.laws.health / 100)) { p.drink = 12; remember(S, p, 'First week without a drink. The mornings are huge.', 14); }
   if (smoke && a > 20 && chance(.0012 * (.4 + S.laws.health / 100))) { p.smoke = false; remember(S, p, 'Gave up smoking. Ask me tomorrow.', 7); }
@@ -199,6 +199,11 @@ export function daily(S) {
   }
   bugsDaily(S, A); spellDaily(S, A); petsDaily(S, at); gatherDaily(S); pulse(S, A); const gone = leaving(S, A); if (dowOf(N) === 0) firmsWeek(S); return gone;
 }
+
+// each town has its own businesses, diary, weather spell and pulse; half-measured law changes are dropped, since another town's figures would muddle them
+const OWN = ['firms', 'does', 'spell', 'vital', 'sick', 'snowDay'];
+export function leaveTown(S) { const o = {}; for (const k of OWN) { o[k] = S[k]; delete S[k]; } S.effects = (S.effects || []).filter(e => e.out); return o; }
+export function arriveTown(S, o) { if (o) for (const k of OWN) if (o[k] !== undefined) S[k] = o[k]; if (S.does) S.does = S.does.filter(e => e.day >= S.day); if (S.spell && S.spell.until < S.t) S.spell = null; }
 
 // ---- why somebody feels the way they do, strongest first, for the person screen: [[text, points]]
 export function why(S, p) {

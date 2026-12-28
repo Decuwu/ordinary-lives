@@ -51,7 +51,7 @@ export function newPerson(S, o) {
   const p = {
     id: S.nextId++, fn: pick(sex === 'f' ? F : M), ln: o.ln || pick(L), sex, born: o.born, d: o.d ?? LOCAL, flat: o.flat ?? -1, alive: true,
     tr: { out: t(), kind: t(), calm: t(), disc: t(), curious: t() }, lean: clamp(gauss() * .45, -1, 1), auth: clamp(gauss() * .45 + (S.day - o.born) / 84 * .006 - .25, -1, 1),
-    mood: 55, need: { energy: 80, food: 75, social: 60, fun: 60 }, health: 100, ill: null, hurt: 0,
+    mood: 55, need: { energy: 80, food: 75, social: 60, fun: 60 }, ill: null, hurt: 0,
     money: 0, job: null, edu: 0, sk: {}, hob: [pick(HOBBIES), pick(HOBBIES)], partner: null, married: 0, par: o.par || [], kids: [], preg: 0, gay: chance(.06),
     rel: {}, mem: [], news: {}, rec: 0, jail: 0, car: -1, rules: {}, look: { skin: irange(0, 5), hair: irange(0, 6), coat: irange(0, 11), leg: irange(0, 5) },
     act: 'sleep', at: '', plan: [], pi: 0, legs: [], leg: null, ver: 0, since: 0,
