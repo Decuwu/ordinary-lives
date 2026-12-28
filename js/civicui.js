@@ -55,7 +55,7 @@ export function installCivic(UI) {
   UI.prototype.hud = function () {
     hud.call(this);
     const S = this.G.S, P = Pol.ensure(S); let b = document.querySelector('#civic');
-    if (!b) { b = document.createElement('button'); b.id = 'civic'; b.dataset.a = 'civic'; b.style.cssText = 'pointer-events:auto;display:block;margin:8px auto 0;background:var(--panel);font:600 14px var(--cond);padding:9px 14px;border-radius:6px;text-shadow:none;max-width:70vw;border-left:3px solid var(--lamp)'; document.querySelector('#top').append(b); }
+    if (!b) { b = document.createElement('button'); b.id = 'civic'; b.dataset.a = 'civic'; document.querySelector('#alerts').append(b); }
     const t = P.prop && !P.auto ? 'A law proposal is waiting for you' : Pol.campaign(S) ? (S.day === P.next ? 'Polling day' : 'Campaign week') : '';
     if (b._t !== t) { b._t = t; b.textContent = t; b.hidden = !t; }
   };

@@ -5,7 +5,7 @@ import { postOn, setPost } from './post.js';
 import * as Audio from './audio.js';
 
 const SHORT = ['', 'Real', '10 s', '1 m', '10 m', '1 h', '1 d'];
-let line = null, speed = -1, last = 0, count = 0, showing = false, rate = 0;
+let hide = 0, line = null, speed = -1, last = 0, count = 0, showing = false, rate = 0;
 
 export function build(G) {
   const el = document.querySelector('#speed'), btn = (i, inner) => `<button data-s="${i}" aria-label="${SPEEDS[i].label}" aria-pressed="${i === G.speed}">${inner}</button>`;
@@ -24,7 +24,7 @@ const words = r => r < .95 ? say(Math.max(1, Math.round(r * 60)), 'second') : r 
 
 export function update(G) { // a few times a second
   if (!line) return; const now = performance.now();
-  if (G.speed !== speed) { speed = G.speed; count = 0; showing = false; rate = 0; last = now; write(); return; }
+  if (G.speed !== speed) { speed = G.speed; count = 0; showing = false; rate = 0; last = now; write(); line.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => line.classList.remove('show'), 1800); return; }
   if (now - last < 1000) return; last = now;
   // two slow seconds in a row before saying so, and two good ones before taking it back
   const slow = G.speed > 0 && G.slowed(); count = slow ? Math.min(2, count + 1) : Math.max(0, count - 1); showing = showing ? count > 0 : count > 1;

@@ -79,7 +79,7 @@ export function installFeed(UI, ACTS) {
     const u = V.unit ? units(S).find(q => q.id === V.unit) : null, p = !u && V.follow ? S.byId.get(V.follow) : null;
     const what = u ? unitName(S, u) : p ? name(p) : '';
     let bar = this.fbar;
-    if (!bar) { bar = this.fbar = document.createElement('div'); bar.id = 'followbar'; bar.hidden = true; document.querySelector('#top').append(bar); }
+    if (!bar) { bar = this.fbar = document.createElement('div'); bar.id = 'followbar'; bar.hidden = true; document.querySelector('#alerts').append(bar); }
     if (what === bar._what) return;
     bar._what = what; bar.hidden = !what;
     bar.innerHTML = what ? `<span>Following: ${esc(what)}</span><button data-a="unfollow">Stop</button>` : '';

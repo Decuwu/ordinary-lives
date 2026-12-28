@@ -10,8 +10,8 @@ async def main():
         ready = lambda: pg.wait_for_function('window.G&&G.ready', timeout=120000)
         async def go(name, i):
             await pg.click('[data-t=country]'); await pg.wait_for_timeout(300); await ev(f'document.querySelector("#map path:nth-child({i+1})").dispatchEvent(new MouseEvent("click",{{bubbles:true}}))'); await pg.wait_for_timeout(300)
-            await pg.screenshot(path=f'/tmp/go{i}.png'); await ev('document.querySelector("[data-a=travel]").click()'); await pg.wait_for_function(f'window.G&&G.ready&&G.S.here==={i}', timeout=180000); await pg.wait_for_timeout(1500)
-        await pg.goto('http://localhost:8099/'); await ready()
+            await pg.screenshot(path=f'/tmp/go{i}.png'); await ev('document.querySelector("[data-a=travel]").click()'); await pg.wait_for_function(f'window.G&&G.ready&&G.S.here==={i}&&!G.moving', timeout=180000); await pg.wait_for_timeout(1500)
+        await pg.goto('http://localhost:8099/?notitle'); await ready()
         await ev('G.save()'); await ev('''new Promise(y=>{const r=indexedDB.open('ordinary-lives',1);r.onsuccess=()=>{const s=r.result.transaction('s','readwrite').objectStore('s'),g=s.get('main');g.onsuccess=()=>{const o=g.result;delete o.here;delete o.towns;delete o.wash;s.put(o,'main').onsuccess=y}}})'''); await ev('G.dead=1'); await pg.reload(); await ready(); ok('save from the first version loads', await ev('G.S.people.length>1000'))
         who = await ev('(()=>{const p=G.S.people.find(p=>p.alive&&p.flat>=0&&p.job);return [p.id,p.flat,p.ln]})()'); await ev(f'G.S.faved.push({who[0]})'); t=await ev('G.S.t')
         await go('Port Selwick', 3); ok('arrived in Port Selwick', await ev('G.S.people.filter(p=>p.alive&&p.d===3&&p.flat>=0).length')); ok('clock carried over', abs(await ev('G.S.t')-t) < 60); ok('neighbours left behind carry on', await ev(f'G.S.byId.get({who[0]}).at'))

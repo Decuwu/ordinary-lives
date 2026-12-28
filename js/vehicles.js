@@ -73,22 +73,18 @@ export class Vehicles {
   }
   flush(m) { m.visible = m.count > 0; if (!m.count) return; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   // ---- things people carry; movers calls begin, then person for everyone drawn
-  begin() { if (this.dog) this.dog.count = this.pram.count = this.bag.count = 0; this.embers = 0; this.ember ||= []; }
+  begin() { if (this.pram) this.pram.count = 0; this.embers = 0; this.ember ||= []; }
   extras() {
-    if (this.dog) return; const inst = this.inst, G = f => { const g = new Geo(); f(g); return g.geometry(); }, prop = this.V.prop;
-    this.dog = inst(G(g => { g.box(0, .3, 0, .28, .3, .72, '#fff'); g.box(0, .48, .42, .24, .26, .28, '#fff'); g.box(0, .48, .6, .12, .12, .14, '#3a2e28'); for (const x of [-.09, .09]) for (const z of [-.28, .28]) g.box(x, 0, z, .08, .32, .08, '#cfc6bc'); g.box(0, .52, -.42, .07, .3, .07, '#cfc6bc', 0, 1, 1, -.5); }), prop, 60, { col: 1 });
+    if (this.pram) return; const inst = this.inst, G = f => { const g = new Geo(); f(g); return g.geometry(); }, prop = this.V.prop;
     this.pram = inst(G(g => { g.box(0, .45, 0, .5, .3, .75, '#3f5f7a', 0, 1.1); g.box(0, .75, -.2, .54, .28, .4, '#35506b', 0, .8, .7); for (const x of [-.24, .24]) for (const z of [-.26, .26]) g.box(x, 0, z, .07, .24, .24, '#1b1920'); g.rod([-.2, .7, -.35], [-.2, 1.05, -.62], .025, .025, '#3a3840'); g.rod([.2, .7, -.35], [.2, 1.05, -.62], .025, .025, '#3a3840'); g.box(0, 1.03, -.62, .46, .05, .05, '#3a3840'); }), prop, 60);
-    this.bag = inst(G(g => { g.box(0, 0, 0, .2, .36, .34, '#fff', 0, .85); g.box(0, .36, 0, .04, .12, .18, '#55504e'); }), prop, 160, { col: 1 });
   }
   person(S, p, k, x, z, a, sc) {
     const act = p.act, rx = Math.cos(a), rz = -Math.sin(a);
     if (act === 'smoke' && k === 3) { if (this.embers < 40) { const e = this.ember[this.embers++] ||= [0, 0, 0]; e[0] = x + rx * .3 + Math.sin(a) * .3; e[1] = z + rz * .3 + Math.cos(a) * .3; e[2] = p.id; } return; }
-    if (k !== 1) return; const dog = act === 'dog', shop = act === 'shop' || p.id % 11 === 0; let pram = false;
+    if (k !== 1) return; const dog = act === 'dog'; let pram = false;
     if (!dog && p.id % 3 === 0 && p.kids?.length) for (const id of p.kids) { const c = S.byId.get(id); if (c && c.alive && S.day - c.born < 250) { pram = true; break; } }
-    if (!dog && !pram && !shop) return; this.extras();
-    if (dog) this.put(this.dog, x + rx * .75 + Math.sin(a) * .35, 0, z + rz * .75 + Math.cos(a) * .35, a, 1.15, 1.15, 1.15, ['#8a5a3c', '#2e2a2c', '#d8c9a2', '#e8e4da', '#a8733f'][p.id % 5]);
-    else if (pram) this.put(this.pram, x + Math.sin(a) * .95, 0, z + Math.cos(a) * .95, a, 1.15);
-    else if (sc > .85) this.put(this.bag, x + rx * .5, .38, z + rz * .5, a, 1.1, 1.1, 1.1, ['#d8c9a2', '#4e6b5f', '#b5533f', '#e8e4da'][p.id % 4]);
+    if (!pram) return; this.extras();
+    this.put(this.pram, x + Math.sin(a) * .95, 0, z + Math.cos(a) * .95, a, 1.15); this.V.trails.wheels('b' + p.id, x + Math.sin(a) * .95, z + Math.cos(a) * .95, a, .24, .045);
   }
   // ---- everything else, once a frame
   draw(S, now) {
@@ -97,7 +93,7 @@ export class Vehicles {
     if (now - this.checked > 500 || now < this.checked) { this.checked = now; this.check(S); }
     this.units(S, t, night); this.animate(t, night); this.flowing(S, t, dt, night);
     for (let i = 0; i < this.embers; i++) { const e = this.ember[i], g = .75 + .25 * Math.sin(t * 2.2 + e[2]); this.put(lamp, e[0], 1.55, e[1], 0, .09, .09, .09, tint.set('#ff8a3a').multiplyScalar(g)); if (night > .3) this.put(pool, e[0], .09, e[1], 0, 1.4, 1, 1.4, tint.set('#ff7a2a').multiplyScalar(.45 * night * g)); }
-    for (const k in this.veh) this.flush(this.veh[k]); this.flush(pool); this.flush(lamp); this.flush(this.trail); if (this.dog) { this.flush(this.dog); this.flush(this.pram); this.flush(this.bag); } this.flush(this.V.sh);
+    for (const k in this.veh) this.flush(this.veh[k]); this.flush(pool); this.flush(lamp); this.flush(this.trail); if (this.pram) this.flush(this.pram); this.flush(this.V.sh);
   }
   shadow(x, z, a, w, l) { const k = this.V.shK || 0, sd = this.V.sd; if (!sd) return; const h = Math.hypot(sd[0], sd[2]) || 1, len = Math.min(5.5, h / sd[1]) * .6 * k; this.put(this.V.sh, x - sd[0] / h * len, .05, z - sd[2] / h * len, a, w, 1, l); }
   units(S, t, night) {
