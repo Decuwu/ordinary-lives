@@ -11,6 +11,7 @@ const MC = [[10, 213, 86, 106], [32, 232, 131, 90], [46, 240, 180, 105], [58, 22
 export const moodCol = m => { let i = 0; while (i < MC.length - 2 && MC[i + 1][0] < m) i++; const a = MC[i], b = MC[i + 1], t = clamp((m - a[0]) / (b[0] - a[0])); return `rgb(${[1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',')})`; };
 const ACT = { sleep: 'Asleep', home: 'At home', tv: 'Watching television', cook: 'Cooking', eat: 'Having a meal', work: 'Working', school: 'In class', shop: 'Shopping', pub: 'At the pub', cafe: 'In the cafe', cinema: 'Watching a film', park: LOCALE.parkAct, football: 'Playing football', play: 'Playing outside', visit: 'Visiting', study: 'Studying', clinic: 'Being treated', protest: 'Protesting', hobby: 'Busy with', jobhunt: 'Looking for work', jail: 'In prison', babysit: 'Looking after the little ones', shelter: 'Sheltering', evac: 'Evacuated', dig: 'Digging through rubble', search: 'Searching for', queue: 'Queueing for food', scavenge: 'Scavenging', tend: 'Caring for the injured', trapped: 'Trapped under rubble', camp: 'In the emergency camp', loot: 'Looting', wake: 'Getting ready', rebuild: 'Clearing and rebuilding' };
 ACT.vote = 'Voting';
+Object.assign(ACT, { wedding: 'At a wedding', funeral: 'At a funeral', party: 'Celebrating at the pub', fair: 'Out with the crowds', market: 'Browsing the market' });
 Object.assign(ACT, { // life out of doors, hospital, the law and the services
   stroll: 'Out for a stroll', dog: 'Walking the dog', run: 'Out for a run', smoke: 'Out for a smoke', natter: 'Chatting outside', playout: 'Playing out in the street',
   ward: 'In hospital', custody: 'In police custody', trial: 'On trial', duty: 'On duty', remand: 'Held on remand', visiting: 'Visiting' });
@@ -141,8 +142,13 @@ const OUT = {
   natter: ['I only came out to put the bins round.', 'Twenty minutes on the step and we haven’t said goodbye once.', 'You’ll never guess who’s moved in.'],
   playout: ['Car! Everyone off the road!', 'Five more minutes, I’m counting slowly.', 'That was never out. NEVER.'],
   ward: ['The lights never fully go off in here.', 'A nurse remembered my name. Silly how much that helps.', 'When can I go home?'],
-  custody: ['They’ve had my belt and my laces.', 'The clock in here is definitely slow.', 'I should have just walked away.'],
+  custody: ['They’ve taken my phone off me.', 'The clock in here is definitely slow.', 'I should have just walked away.'],
   trial: ['Stand up straight. Look at the judge. Breathe.', 'They say my name like it’s somebody else’s.'],
+  wedding: ['Don’t cry. Don’t cry. I’m crying.', 'She looks so happy it hurts my teeth.', 'I give the cake ten out of ten.'],
+  funeral: ['I keep expecting them to walk in late.', 'Somebody should have worn a brighter tie. They’d have liked that.'],
+  party: ['Who let Grandad near the music?', 'My shoes came off an hour ago.'],
+  fair: ['One more go. I nearly had it.', 'Everyone I’ve ever met is here.', 'I can smell onions frying. I’m lost to it.'],
+  market: ['Three for a pound. Do I need three? No.', 'He says they’re fresh. He said that last week.'],
   duty: ['Radio’s quiet. I don’t trust it.', 'You never know what the next call is.', 'Boots on, head clear.'],
 };
 const TOWN_LINES = {
