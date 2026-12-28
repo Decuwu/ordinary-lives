@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ordinary Lives</title>
+<meta name="description" content="Watch a small country live its life, and change the laws it lives by.">
+<meta name="theme-color" content="#171927">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="The district of Karsk Heights"></canvas>
+<div id="vig"></div>
+<header id="top"><div id="clock">17:30</div><div id="date"></div><button id="alert" hidden></button></header>
+<div id="tools">
+  <button data-a="rot" aria-label="Rotate view"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+  <button data-a="lens" aria-label="Show moods" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.8 2 5.2 2 7 0M9 9.6v.2M15 9.6v.2"/></svg></button>
+  <button data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+</div>
+<div id="bubble" hidden><b></b><span></span></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="aimbar" hidden></div>
+<section id="sheet" hidden><div id="grab"><i></i></div><button id="close" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="body"></div></section>
+<nav id="dock">
+  <div id="speed" role="group" aria-label="Speed">
+    <button data-s="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button><button data-s="1">1×</button><button data-s="2">8×</button><button data-s="3">50×</button><button data-s="4">300×</button>
+  </div>
+  <div id="tabs"><button data-t="people">People</button><button data-t="laws">Laws</button><button data-t="country">Country</button><button data-t="news">News</button><button data-t="events">Disasters</button></div>
+</nav>
+<div id="load"><div><h1>Ordinary Lives</h1><p id="lmsg">Painting the streets</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

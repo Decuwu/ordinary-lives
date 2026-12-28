@@ -5,7 +5,8 @@ import { ageOf, weight, name } from './people.js';
 import { LAWS, support, show } from './laws.js';
 export const feat = (S, p) => { const a = ageOf(p, S.day), hrs = S.laws.workDays * S.laws.workHours; return { age: a, inc: p.job ? Math.max(p.job.wage, S.laws.minWage) * hrs : a >= S.laws.pension ? 230 : 100, work: !!p.job, retired: !p.job && a >= S.laws.pension, lean: p.lean, auth: p.auth, car: p.car >= 0, kids: p.kids.length > 0, gay: p.gay, scared: !!S.dis }; };
 export const moodWord = m => m > 82 ? 'Elated' : m > 70 ? 'Happy' : m > 58 ? 'Content' : m > 46 ? 'All right' : m > 34 ? 'Low' : m > 20 ? 'Miserable' : 'In despair';
-export const moodCol = m => m > 70 ? '#8fd3a0' : m > 55 ? '#d8d78a' : m > 40 ? '#f0b469' : m > 25 ? '#e8835a' : '#d5566a';
+const MC = [[10, 213, 86, 106], [32, 232, 131, 90], [46, 240, 180, 105], [58, 220, 212, 134], [72, 143, 211, 160], [101, 118, 206, 170]];
+export const moodCol = m => { let i = 0; while (i < MC.length - 2 && MC[i + 1][0] < m) i++; const a = MC[i], b = MC[i + 1], t = clamp((m - a[0]) / (b[0] - a[0])); return `rgb(${[1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',')})`; };
 const ACT = { sleep: 'Asleep', home: 'At home', tv: 'Watching television', cook: 'Cooking', eat: 'Having a meal', work: 'Working', school: 'In class', shop: 'Shopping', pub: 'At the pub', cafe: 'In the cafe', cinema: 'Watching a film', park: 'Walking in the park', football: 'Playing football', play: 'Playing outside', visit: 'Visiting', study: 'Studying', clinic: 'Being treated', protest: 'Protesting', hobby: 'Busy with', jobhunt: 'Looking for work', jail: 'In prison', babysit: 'Looking after the little ones', shelter: 'Sheltering', evac: 'Evacuated', dig: 'Digging through rubble', search: 'Searching for', queue: 'Queueing for food', scavenge: 'Scavenging', tend: 'Caring for the injured', trapped: 'Trapped under rubble', camp: 'In the emergency camp', loot: 'Looting', wake: 'Getting ready', rebuild: 'Clearing and rebuilding' };
 export const placeName = (S, p, at) => !at ? '' : at === 'away' ? 'outside the district' : at === 'far' ? 'home' : at === 'prison' ? 'prison' : at[0] === 'f' && /\d/.test(at[1]) ? (+at.slice(1) === p.flat ? 'home' : flatInfo(+at.slice(1)).label) : places[at] ? places[at].name : '';
 export function doing(S, p) {
@@ -17,6 +18,7 @@ const kid = a => a < 13;
 export function thought(S, p) {
   const a = ageOf(p, S.day), slot = Math.floor(S.t / 45), h = i => hash(p.id * 31 + i, slot), c = [], add = (w, ...s) => c.push([w, s]); // weights + phrasings
   if (a < 3) return ['Ba. Ba ba.', '*sucks thumb*', 'Mama?', 'No!', 'Light! Light!'][Math.floor(h(9) * 5)];
+  if (a < 6 && !S.dis && p.act !== 'sleep') return ['Why is the moon following us?', 'I am a dinosaur.', 'Mum said five more minutes. How long is a minutes?', 'I want the red cup.', 'There is a worm. I will call him Dave.', 'When I’m big I’ll drive the bus.', 'I’m not tired. I’m NOT.', 'What’s under the garages?'][Math.floor(h(9) * 8)];
   const n = p.need, L = S.laws, C = S.country, f = feat(S, p), N = id => S.byId.get(+id);
   if (p.act === 'sleep' && !p.leg) { const m = p.mem.length ? p.mem[Math.floor(h(4) * p.mem.length)] : null; return m && h(5) > .5 ? `Dreaming about this: “${m.s}”` : ['Zzz…', 'Dreaming about flying over the estate.', 'Dreaming of a kitchen that keeps getting longer.', 'Deep asleep.', 'Dreaming they are late for something.'][Math.floor(h(6) * 5)]; }
   if (S.dis) { const D = S.dis;
