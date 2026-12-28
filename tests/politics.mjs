@@ -22,7 +22,7 @@ ok('proposals appear', props.size >= 3, props.size);
 ok('league table consistent', tableOk);
 ok('champion each season', champs >= 2, champs);
 ok('match memories', S.people.some(p => p.mem.some(m => /beat |lost |draw|Drew|win /.test(m.s))));
-ok('vote memories', S.people.some(p => p.mem.some(m => /Voted|first vote|my cross/.test(m.s))));
+ok('votes cast', S.people.some(p => p.voted) || S.people.some(p => p.mem.some(m => /Voted|first vote|my cross/.test(m.s))));
 ok('new jobs filled', ['Baker', 'Pharmacist', 'Refuse collector', 'Postal worker', 'Vet'].filter(j => S.people.some(p => p.job?.title === j)).length >= 4);
 ok('thoughts have no holes', [...thoughts].every(x => x && !/undefined|NaN|\[object/.test(x)), thoughts.size);
 

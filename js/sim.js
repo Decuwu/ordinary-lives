@@ -269,7 +269,7 @@ function wakePerson(S, p) {
 export function step(S, dt) {
   const end = S.t + dt;
   while (S.t < end) {
-    const stop = Math.min(end, (Math.floor(S.t / 60 + 1e-9) + 1) * 60, Math.max(S.t + .02, Svc.next(S)));
+    const stop = Math.min(end, (Math.floor(S.t / 60 + 1e-9) + 1) * 60, Math.max(S.t + .02, Math.min(Svc.next(S), S.dis?.phase === 'impact' ? S.dis.until + .02 : Infinity)));
     while (heap.length && heap[0][0] <= stop) { const e = pop(), p = S.byId.get(e[1]); if (!p || p.ver !== e[2]) continue; S.t = Math.max(S.t, e[0]); wakePerson(S, p); }
     S.t = stop; if (Math.abs(S.t % 60) < 1e-6) hourly(S);
     if (S.dis) Dis.tick(S); Svc.tick(S);

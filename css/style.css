@@ -61,7 +61,7 @@ h3{font:600 16px/1.2 var(--cond);margin:22px 0 8px}
 .say{font-size:18px;line-height:1.35;margin:14px 0 4px;padding-left:14px;border-left:3px solid var(--lamp)}
 .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline;width:100%;text-align:left}
 .row:last-child{border-bottom:0}
-.row span:last-child{color:var(--dim);text-align:right;flex:none;max-width:62%}
+.row>span:last-child:not(:first-child){color:var(--dim);text-align:right;flex:none;max-width:62%}
 .row small{display:block;color:var(--dim);font-size:13.5px;line-height:1.35;margin-top:1px}
 button.row{min-height:48px;align-items:center}
 .seg{display:flex;gap:18px;margin:14px 0 4px;border-bottom:1px solid var(--line)}

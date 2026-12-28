@@ -37,9 +37,9 @@ export function react(S, p) { // someone has just heard: do they believe it, run
 export const effort = S => .6 * S.laws.defence / 60 + .2 * S.laws.police / 100 + .2 * S.laws.health / 100;
 export function pullOut(S, p, crews = 0) { // somebody trapped is got out, by neighbours or by a crew
   const D = S.dis, h = (S.t - p.trapped) / 60, hours = Math.max(1, Math.round(h)); p.trapped = 0; D.saved++; p.hurt = clamp(p.hurt + (crews ? 4 : 10), 0, 90);
-  remember(S, p, isSea(D) ? `A boat came for me after ${hours} hours. ${crews ? 'Orange jackets, and somebody saying my name.' : 'Somebody’s fishing boat, right down the high street.'}` : crews ? `A rescue crew dug me out after ${hours} hours. Daylight.` : `Hands pulled me out after ${hours} hours. Daylight.`, 24);
+  remember(S, p, isSea(D) ? `A boat came for me after ${hours === 1 ? 'an hour' : hours + ' hours'}. ${crews ? 'Orange jackets, and somebody saying my name.' : 'Somebody’s fishing boat, right down the high street.'}` : crews ? `A rescue crew dug me out after ${hours === 1 ? 'an hour' : hours + ' hours'}. Daylight.` : `Hands pulled me out after ${hours === 1 ? 'an hour' : hours + ' hours'}. Daylight.`, 24);
   const q = Sim.present(S, p.at).find(q => q && q.act === 'dig' && !q.duty); if (q) { remember(S, q, `We got ${p.fn} out alive.`, 20, p.id); if (!q.rel[p.id]) { q.rel[p.id] = { k: 'friend', a: 55, how: isSea(D) ? 'pulled from the water' : 'pulled from the rubble', d: S.day }; p.rel[q.id] = { k: 'friend', a: 85, how: 'saved my life', d: S.day }; } }
-  Sim.news(S, `${name(p)} was pulled alive from ${places[p.at]?.name || 'the rubble'} after ${hours} hours.`, 'disaster', p.id, D.saved < 4 ? 1 : 0); Sim.replan(S, p);
+  Sim.news(S, `${name(p)} was pulled alive from ${places[p.at]?.name || 'the rubble'} after ${hours === 1 ? 'an hour' : hours + ' hours'}.`, 'disaster', p.id, D.saved < 4 ? 1 : 0); Sim.replan(S, p);
 }
 export function plan(S, p, day, add, H) {
   const D = S.dis, m = S.t - day * DAY, a = ageOf(p, S.day); if (p.d !== LOCAL) return false;
@@ -61,7 +61,7 @@ export function plan(S, p, day, add, H) {
   add(Math.min(t, 1180), camp ? 'camp' : 'home', H); add(bed, 'sleep', H); return true;
 }
 function impact(S) {
-  const D = S.dis, o = [0, 0, 0]; D.phase = 'impact'; D.until = S.t + 45; D.boom = S.t; D.rubble = []; S.scars.push({ x: D.x, z: D.z, r: D.r * .42, t: S.t });
+  const D = S.dis, o = [0, 0, 0]; D.phase = 'impact'; D.until = S.t + 8; D.boom = S.t; D.rubble = []; S.scars.push({ x: D.x, z: D.z, r: D.r * .42, t: S.t });
   Svc.strikes(S); const def = S.laws.defence / 100, dist = (x, z) => Math.hypot(x - D.x, z - D.z); let homeless = 0;
   buildings.forEach((b, i) => { const dx = Math.max(0, Math.abs(b.x - D.x) - b.w / 2), dz = Math.max(0, Math.abs(b.z - D.z) - b.d / 2), q = Math.hypot(dx, dz) / D.r; const dmg = q < .75 ? 100 : q < 2 ? (2 - q) * 62 * (.7 + Math.random() * .5) : q < 4 ? 8 : 0; if (dmg > 5) { const B = S.bld[i]; B.hp = clamp(B.hp - dmg, 0, 100); if (B.hp < 40) { D.rubble.push(b.id); B.fire = 1; } } });
   let dead = [], trapped = 0;
