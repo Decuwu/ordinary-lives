@@ -1,6 +1,6 @@
 // Creating people: names, traits, jobs, households, friendships and the pasts they arrive with.
 import { chance, range, irange, pick, gauss, weighted, clamp, rnd } from './util.js';
-import { FLATS, places, buildings } from './world.js';
+import { FLATS, places, buildings, PORT } from './world.js';
 import { DISTRICTS, GROUPS, LOCAL } from './country.js';
 const F = 'Amelia Olivia Isla Freya Maya Aisha Zofia Hana Elena Mila Nadia Grace Ruby Leila Katya Irina Daria Petra Vera Ludmila Ingrid Astrid Sofia Clara Rosa Priya Anika Mei Yasmin Fatima Niamh Erin Megan Holly Jade Kelly Tara Donna Sheila Maureen Dorothy Edith Joan Marta Agnes Bozena Olga Renata Silvia Tilda Una Wanda Yelena Zara Beth Carys Esme Nell Poppy Willa'.split(' ');
 const M = 'Oliver Noah Leo Arthur Adam Jakub Tomas Ivan Marek Pavel Anton Dmitri Viktor Oskar Emil Lukas Milo Finn Callum Liam Sean Connor Rhys Owen Gareth Dean Craig Wayne Barry Derek Ronald Stanley Walter Boris Gregor Janek Kasper Lars Nils Sven Omar Yusuf Hassan Bilal Arjun Ravi Wei Kenji Mateo Diego Hugo Felix Jonah Theo Reuben Silas Tobias Ulrich Vlad Wilf Zack Ned'.split(' ');
@@ -20,6 +20,7 @@ export const EMPLOY = {
   cinema: { shift: 4, rota: 1, jobs: [['Usher', 12, 6], ['Projectionist', 15, 2], ['Cinema manager', 20, 1]] },
   hall: { shift: 0, jobs: [['Clerk', 13, 7], ['Housing officer', 16, 4], ['Social worker', 19, 4], ['Councillor', 27, 2]] },
 };
+if (PORT) EMPLOY.works = { shift: -2, jobs: [['Docker', 14, 26], ['Fish packer', 12, 18], ['Boatbuilder', 19, 12], ['Crane driver', 18, 8], ['Trawler hand', 15, 16], ['Harbour pilot', 27, 3], ['Harbour master', 38, 1]] };
 const AWAY = [['Warehouse picker', 12, 9], ['Care worker', 12, 9], ['Cleaner', 12, 9], ['Delivery driver', 12.5, 3], ['Bus driver', 15, 4], ['Electrician', 20, 4], ['Plumber', 20, 4], ['Builder', 16, 4], ['Chef', 14, 9], ['Mechanic', 17, 4], ['Hairdresser', 12.5, 9], ['Bank clerk', 15, 5], ['Graphic designer', 18, 5], ['Civil servant', 19, 5], ['Journalist', 19, 5], ['Paramedic', 20, 4], ['Engineer', 27, 6], ['Lawyer', 41, 6], ['Architect', 31, 6], ['Estate agent', 17, 5], ['Train driver', 26, 4], ['Hotel receptionist', 12, 3]];
 const EMP = { 'Warehouse picker': ['Northgate Logistics'], 'Delivery driver': ['Northgate Logistics', 'Marlow Parcels'], 'Care worker': ['Brightwater Care', 'Elmfield House'], 'Cleaner': ['Fenwick Services'], 'Bus driver': ['City Transit'], 'Train driver': ['Merrow Rail'], 'Chef': ['the Halden Hotel', 'Luca’s'], 'Hotel receptionist': ['the Halden Hotel'], 'Paramedic': ['the Royal Infirmary'], 'Journalist': ['the Merrow Post'], 'Civil servant': ['the Home Ministry', 'the Tax Office'], 'Bank clerk': ['Vell & Co'], 'Lawyer': ['Ostrow Partners'], 'Hairdresser': ['Snip', 'Marta’s Salon'], 'Estate agent': ['Keys & Kerr'], 'Mechanic': ['Pike’s Garage'] };
 const FIRM = ['Fenwick Services', 'Halden Group', 'Marlow Works', 'Brightwater'];
@@ -50,7 +51,7 @@ export const weight = (S, e) => Math.abs(e.v) * Math.exp(-(S.t - e.t) / 1440 / (
 export function bond(S, a, b, k, aff, how) { a.rel[b.id] = { k, a: clamp(Math.round(aff + gauss() * 8), -100, 100), how, d: S.day }; }
 export const both = (S, a, b, k, aff, how) => { bond(S, a, b, k, aff, how); bond(S, b, a, k, aff, how); };
 
-export function posts(S, b) { const n = {}; for (const p of S.people) if (p.alive && p.job && p.job.b === b) n[p.job.title] = (n[p.job.title] || 0) + 1; return EMPLOY[b].jobs.filter(j => (n[j[0]] || 0) < j[2]); }
+export function posts(S, b) { const n = {}; for (const p of S.people) if (p.alive && p.d === LOCAL && p.job && p.job.b === b) n[p.job.title] = (n[p.job.title] || 0) + 1; return EMPLOY[b].jobs.filter(j => (n[j[0]] || 0) < j[2]); }
 export function giveJob(S, p, start = false) {
   const brain = p.edu / 100, L = S.laws, opts = [];
   for (const b of Object.keys(EMPLOY)) { if (p.d !== LOCAL || S.bld[places[b].b].hp < 40) continue; if (b === 'pub' && ageOf(p, S.day) < L.alcoholAge) continue; for (const j of S.open ? S.open[b] : posts(S, b)) if (j[1] < 34 || (p.sk.people > 60 && brain > .6)) opts.push([start ? 5 : 3, b, j]); }
@@ -102,7 +103,7 @@ export function populate(S) {
   const flats = [...Array(FLATS).keys()].sort(() => rnd() - .5).slice(0, Math.round(FLATS * .82));
   for (const f of flats) { household(S, f); S.hh[f] = { food: irange(1, 6) }; }
   S.open = null;
-  const day = S.day, by = fn => { const m = new Map(); for (const p of S.people) { const k = fn(p); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return [...m.values()]; };
+  const day = S.day, by = fn => { const m = new Map(); for (const p of S.people) { if (p.d !== LOCAL) continue; const k = fn(p); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return [...m.values()]; };
   const mix = (groups, k, n, how, lo, hi) => { for (const g of groups) if (g.length > 1) for (const p of g) for (let i = 0; i < n; i++) { const q = pick(g); if (q !== p && !p.rel[q.id] && Math.abs(ageOf(p, day) - ageOf(q, day)) < 25) both(S, p, q, k, range(lo, hi), how); } };
   mix(by(p => p.job && p.job.b !== 'away' ? p.job.b : null), 'friend', 2, 'work together', -35, 62);
   mix(by(p => { const a = ageOf(p, day); return a > 4 && a < 17 ? 's' + a : null; }), 'friend', 2, 'same class', -40, 75);

@@ -1,6 +1,7 @@
 // The five million: each district holds groups of people who live alike. Updated once a day.
 import { clamp, lerp, gauss, num } from './util.js';
 import { approve } from './laws.js';
+import { TOWN } from './world.js';
 export const DISTRICTS = [
   { n: 'Karsk Heights', k: 'Concrete estates around the old steelworks', pop: 412000, x: 50, y: 34, w: .92, ind: .3, coast: 0 },
   { n: 'Aldermere', k: 'The capital: parliament, stone terraces, big money', pop: 988000, x: 47, y: 52, w: 1.3, ind: .1, coast: 0 },
@@ -15,7 +16,7 @@ export const DISTRICTS = [
   { n: 'Dunmoor', k: 'Old mining towns on the moor', pop: 294000, x: 40, y: 22, w: .82, ind: .35, coast: 0 },
   { n: 'Ostwick', k: 'Border town, markets and hauliers', pop: 379000, x: 78, y: 30, w: .93, ind: .3, coast: 0 },
 ];
-export const LOCAL = 0;
+export const LOCAL = TOWN;
 export const GROUPS = [ // features here double as the "typical person" for opinions
   { n: 'Young children', s: .085, age: 4, a: [0, 9], inc: 0, m: 66 }, { n: 'Pupils', s: .09, age: 13, a: [10, 17], inc: 0, m: 58 }, { n: 'Students', s: .05, age: 20, a: [18, 23], inc: 90, m: 58, work: 0 },
   { n: 'Low-paid workers', s: .165, age: 34, a: [18, 66], inc: 470, m: 50, work: 1 }, { n: 'Skilled trades', s: .115, age: 41, a: [20, 66], inc: 640, m: 56, work: 1, car: 1 }, { n: 'Office workers', s: .125, age: 38, a: [20, 66], inc: 680, m: 56, work: 1, car: 1 },

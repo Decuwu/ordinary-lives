@@ -1,6 +1,6 @@
 // The living simulation. Everything is event driven: a person only costs time when they start or finish doing something.
 import { DAY, YEAR, clamp, lerp, chance, range, irange, pick, gauss, weighted, dowOf, minOf, dayOf, daylight, money, hash, rnd } from './util.js';
-import { places, buildings, flatInfo, walkPath, drivePath, along, spots, doorPts, NEXITS, FLATS } from './world.js';
+import { places, buildings, flatInfo, walkPath, drivePath, along, spots, doorPts, NEXITS, FLATS, LOCALE, TOWN } from './world.js';
 import { newCountry, stepCountry, LOCAL, DISTRICTS, total } from './country.js';
 import { defaults, curfewStart, support, LAW, show } from './laws.js';
 import { newPerson, household, populate, giveJob, remember, bond, both, ageOf, name, SKILLS, EMPLOY, posts } from './people.js';
@@ -10,7 +10,7 @@ import * as Dis from './disaster.js';
 const WALKV = 7; // metres per game minute
 export const isOpen = (S, id) => S.bld[places[id].b].hp > 40;
 export const home = p => p.flat >= 0 ? 'f' + p.flat : null;
-export function refuge(S) { for (const id of ['school', 'hall', 'cinema', 'shop']) if (isOpen(S, id)) return id; return 'park'; }
+export function refuge(S) { for (const id of ['school', 'hall', 'cinema', 'shop']) if (isOpen(S, id)) return id; return LOCALE.camp; }
 export const homeAt = (S, p) => p.d !== LOCAL ? 'far' : home(p) || refuge(S);
 
 // ---- event queue (binary heap of [time, person id, version])
@@ -32,7 +32,7 @@ export function newGame() {
   const S = { v: 1, day: 63, t: 63 * DAY + 240, laws: defaults(), lawLog: [], country: newCountry(), people: [], byId: new Map(), nextId: 1, hh: {}, bld: buildings.map(() => ({ hp: 100 })), news: [], util: { power: 1, grid: 1, food: 1 }, dis: null, scars: [], weather: { k: 'clear', temp: 11, until: 64 * DAY + 200 }, snow: 0, season: null, faved: [], count: { born: 0, died: 0, wed: 0 } };
   season(S); populate(S); assignCars(S); boot(S);
   for (const p of S.people) { enter(p, p.at); makePlan(S, p); }
-  step(S, 13 * 60 + 25); S.news = []; news(S, 'A quiet evening in Karsk Heights. Everyone is on their way home.', 'local'); return S;
+  step(S, 13 * 60 + 25); S.news = []; S.here = TOWN; news(S, 'A quiet evening in ' + LOCALE.name + '. Everyone is on their way home.', 'local'); return S;
 }
 export function boot(S) { heap.length = 0; occ.clear(); }
 export function revive(S) { // after loading a save
@@ -103,16 +103,17 @@ function finishAct(S, p) { // apply the effects of whatever they were doing
     p.money += w * h * (1 - tax); p.job.perf = clamp(p.job.perf + (p.tr.disc - .42) * 1.8 + (p.mood - 52) * .035 + (n.energy < 15 ? -2 : .1) + gauss() * 1.1, 0, 100); learn(p.job.wage > 24 ? 'science' : ['Barista', 'Teacher', 'Nurse', 'Call handler'].includes(p.job.title) ? 'people' : 'craft', .06);
     const e = weighted([[S.t < p.ev ? 0 : 1, 0], [.05, 1], [.05, 2], [.02, 3]]);
     if (e === 1) remember(S, p, pick(['A customer screamed at me over nothing.', 'My idea got ignored in front of everyone.', 'Made a stupid mistake and had to stay late.', 'They moved my shift without asking.']), -6); if (e === 2) remember(S, p, pick(['Got told I did a good job today.', 'We laughed so hard at work I couldn’t breathe.', 'Finally fixed the thing that’s been broken for months.', 'Someone brought cake in.']), 6);
-    if (e === 3 && p.job.b === 'works' && chance(.35)) { p.hurt = clamp(p.hurt + range(15, 45), 0, 90); remember(S, p, 'Got hurt on the furnace floor.', -13); }
+    if (e === 3 && p.job.b === 'works' && chance(.35)) { p.hurt = clamp(p.hurt + range(15, 45), 0, 90); remember(S, p, LOCALE.hurt, -13); }
   }
   if (p.act === 'school') { const q = S.laws.edu / 100, late = S.laws.schoolStart < 8 ? .8 : 1; p.edu = clamp(p.edu + h * .012 * (.35 + q * .65) * late * (.6 + p.tr.curious * .5 + p.tr.disc * .4), 0, 100); learn(pick(SKILLS), .1 * (.4 + q * .6)); if (chance(.05)) remember(S, p, ...pick([['Got top marks and Mum put it on the fridge.', 8], ['The teacher shouted at me.', -7], ['Nobody picked me for the team.', -8], ['Learnt how volcanoes work. Told everybody.', 6], ['Swapped lunches and won.', 4]])); }
   if (p.act === 'study') { p.edu = clamp(p.edu + h * .02, 0, 100); learn('science', .14); }
   if (p.act === 'football' || p.act === 'park') { learn('fitness', p.act === 'park' ? .1 : .4); if (p.act === 'football' && chance(.18)) remember(S, p, ...pick([['Scored from the halfway line. The halfway line!', 11], ['We lost and it was my fault.', -6], ['Best game in weeks. Mud everywhere.', 7]])); }
-  if (p.act === 'cinema' && chance(.35)) remember(S, p, ...pick([['Cried at the film and pretended it was hay fever.', 7], ['The film was three hours long. Three.', -4], ['The Orpheum still smells of popcorn and dust. I love it.', 8]]));
+  if (p.act === 'cinema' && chance(.35)) remember(S, p, ...pick([['Cried at the film and pretended it was hay fever.', 7], ['The film was three hours long. Three.', -4], [places.cinema.name + ' still smells of popcorn and dust. I love it.', 8]]));
   if (p.act === 'hobby') { const b = p.hob[0]; learn({ cooking: 'cooking', baking: 'cooking', painting: 'art', guitar: 'art', photography: 'art', knitting: 'craft', gardening: 'craft', running: 'fitness', cycling: 'fitness', football: 'fitness' }[b] || 'science', .4); if (chance(.04)) remember(S, p, `Something clicked with the ${b} today.`, 7); }
   if (p.act === 'cook') learn('cooking', .4);
   if (p.act === 'clinic') { const c = S.laws.health / 100 * (S.dis?.phase === 'after' ? .6 : 1); if (p.ill) p.ill.d -= 1 + 3 * c; p.hurt = Math.max(0, p.hurt - 14 * c); }
-  if (p.act === 'pub' && !p.rules.dry && chance(.05) && n.fun > 60) remember(S, p, ...pick([['Sang on a table at the Signalman. No regrets.', 9], ['Drank too much and said too much.', -9], ['Won the pub quiz by one point.', 10]]));
+  if (p.act === 'pub' && !p.rules.dry && chance(.05) && n.fun > 60) remember(S, p, ...pick([['Sang on a table at ' + places.pub.name + '. No regrets.', 9], ['Drank too much and said too much.', -9], ['Won the pub quiz by one point.', 10]]));
+  if (p.d !== LOCAL && !p.jail) n.food = Math.max(n.food, 58);
   if (p.act === 'tend' && chance(.3)) remember(S, p, 'Held a stranger’s hand until the doctor came.', 7);
 }
 export function moodTarget(S, p) {
@@ -137,7 +138,7 @@ function talk(S, a, b) {
   if (chance(.06)) { const k = pick(SKILLS); if (b.sk[k] > a.sk[k] + 20) a.sk[k] += 1; }
   ra.a = clamp(ra.a + d * (ra.a > 60 ? .4 : 1), -100, 100); rb.a = clamp(rb.a + (d + gauss() * 2) * (rb.a > 60 ? .4 : 1), -100, 100);
   // romance: single adults of a similar age only, never family or exes
-  if (A >= 18 && B >= 18 && !a.partner && !b.partner && !fam && ra.k !== 'ex' && Math.abs(A - B) <= 4 + Math.min(A, B) * .15 && ra.a > 42 && rb.a > 42 && a.gay === b.gay && (a.gay ? a.sex === b.sex : a.sex !== b.sex) && !related(a, b) && chance(.09)) { a.partner = b.id; b.partner = a.id; ra.k = rb.k = 'partner'; ra.a = rb.a = 72; ra.since = rb.since = S.day; remember(S, a, `${b.fn} and I are together now. Together!`, 22, b.id); remember(S, b, `${a.fn} kissed me by the garages.`, 22, a.id); news(S, `${name(a)} and ${name(b)} are a couple.`, 'love', a.id); }
+  if (A >= 18 && B >= 18 && !a.partner && !b.partner && !fam && ra.k !== 'ex' && Math.abs(A - B) <= 4 + Math.min(A, B) * .15 && ra.a > 42 && rb.a > 42 && a.gay === b.gay && (a.gay ? a.sex === b.sex : a.sex !== b.sex) && !related(a, b) && chance(.09)) { a.partner = b.id; b.partner = a.id; ra.k = rb.k = 'partner'; ra.a = rb.a = 72; ra.since = rb.since = S.day; remember(S, a, `${b.fn} and I are together now. Together!`, 22, b.id); remember(S, b, `${a.fn} kissed me ${LOCALE.kiss}.`, 22, a.id); news(S, `${name(a)} and ${name(b)} are a couple.`, 'love', a.id); }
 }
 const related = (a, b) => a.par.includes(b.id) || b.par.includes(a.id) || a.par.some(x => b.par.includes(x));
 const trim = p => { let w = null, m = 1e9; for (const i in p.rel) { const r = p.rel[i]; if (r.k !== 'friend') continue; const v = Math.abs(r.a) + r.d * .1; if (v < m) { m = v; w = i; } } if (w) delete p.rel[w]; };
@@ -166,7 +167,7 @@ export function makePlan(S, p) {
   const j = s => (hash(p.id * 7 + s, day) - .5);
   if (p.jail) { add(240, 'jail', 'prison'); if (--p.jail <= 0) { p.jail = 0; add(600, 'home', H); add(1350, 'sleep', H); remember(S, p, 'Released. The air smells of rain and diesel.', 9); } return done(); }
   if (S.dis && Dis.plan(S, p, day, add, H)) return done();
-  const works = p.job && !p.ill && p.hurt < 30 && (p.job.rota ? (dow * 3 + p.id) % 7 < L.workDays : dow < L.workDays) && (p.job.b === 'away' || isOpen(S, p.job.b)) && !(p.job.b === 'shop' && dow === 6 && !L.sunday) && p.preg < 56;
+  const works = p.job && !p.ill && p.hurt < 30 && (p.job.rota ? (dow * 3 + p.id) % 7 < L.workDays : dow < L.workDays) && (p.job.b === 'away' || p.d !== LOCAL || isOpen(S, p.job.b)) && !(p.job.b === 'shop' && dow === 6 && !L.sunday) && p.preg < 56;
   const pupil = a >= 5 && a < Math.max(L.schoolLeave, 5) && !p.job, bedBase = a < 8 ? 1180 : a < 13 ? 1250 : a < 18 ? 1330 : a > 66 ? 1320 : 1375; let bed = bedBase + j(1) * 70, free = 540 + j(2) * 120, wake = (a > 66 ? 400 : 480) + j(3) * 90;
   const cs = curfewStart(L), shopOpen = isOpen(S, 'shop') && (dow !== 6 || L.sunday), stay = p.rules.indoors; let evening = 1050;
   if (a < 5) { add(420 + j(4) * 60, 'home', H); const g = p.par.map(i => S.byId.get(i)).find(q => q && q.alive && !q.jail); if (S.weather.k === 'clear' && S.weather.temp > 7 && chance(.35) && !stay && p.d === LOCAL && a > 1) { const t = 600 + chance(.5) * 270 + j(5) * 60; add(t, 'play', 'play'); add(t + 70, 'home', H); if (g) g.tot = day; } add(bed, 'sleep', H); return done(); }
@@ -193,7 +194,7 @@ export function makePlan(S, p) {
     if (a >= L.alcoholAge && !p.rules.dry && !broke && t > 700 && t < close - 40 && isOpen(S, 'pub')) o.push([(soc + fun) * .55 * tired * (dow === 4 || dow === 5 ? 1.7 : 1) * (a > 70 ? .5 : 1), 1]);
     if (!broke && t < 1050 && isOpen(S, 'cafe')) o.push([soc * .5, 2]); if (!broke && t > 720 && t < 1290 && isOpen(S, 'cinema') && a > 7) o.push([fun * .5 * tired, 3]); if (!dark) o.push([nice * (.7 + (p.hob.includes('running') ? 1 : 0)) * tired, 4]);
     if ((p.hob.includes('football') || a < 20) && !dark && a < 48 && a > 6) o.push([nice * 1.5 * tired, 5]); if (a < 13 && !dark) o.push([nice * 3, 6]); if (fr.length && a > 7) o.push([soc * .8 * tired, 7]);
-    const c = weighted(o); if (c === 1) go('pub', 'pub', Math.min(range(60, 150), Math.max(30, close - t - 20))); else if (c === 2) go('cafe', 'cafe', 45); else if (c === 3) go('cinema', 'cinema', 125); else if (c === 4) go('park', 'park', range(40, 80)); else if (c === 5) go('football', 'pitch', 80); else if (c === 6) go('play', chance(.6) ? 'play' : 'yard', 70); else if (c === 7) go('visit', 'f' + S.byId.get(pick(fr)).flat, range(70, 140));
+    const c = weighted(o); if (c === 1) go('pub', 'pub', Math.min(range(60, 150), Math.max(30, close - t - 20))); else if (c === 2) go('cafe', 'cafe', 45); else if (c === 3) go('cinema', 'cinema', 125); else if (c === 4) go('park', places.pier && chance(.35) ? 'pier' : 'park', range(40, 80)); else if (c === 5) go('football', 'pitch', 80); else if (c === 6) go('play', chance(.6) ? 'play' : 'yard', 70); else if (c === 7) go('visit', 'f' + S.byId.get(pick(fr)).flat, range(70, 140));
     else { add(t, weighted([[2, 'home'], [p.hob.includes('football') ? 0 : 2, 'hobby'], [2, 'tv'], [pupil || p.tr.curious > .7 ? 1 : 0, 'study'], [a > 15 ? 1 : 0, 'cook']]), H); t += range(60, 130); }
   }
   if (t < bed - 20 || out) { add(Math.max(t, evening + 5), a > 15 && chance(.4) ? 'cook' : 'home', H); if (bed - t > 80) add(t + 50, chance(.6) ? 'tv' : 'home', H); } bed = Math.max(bed, t + 25); add(Math.min(bed, 1670), 'sleep', H); done();
@@ -240,7 +241,7 @@ export function die(S, p, how) {
   const a = ageOf(p, S.day); for (const i in p.rel) { const q = S.byId.get(+i), r = q && q.alive && q.rel[p.id]; if (!r) continue; const c = q.partner === p.id ? -34 : r.k === 'family' ? -30 : r.a > 60 ? -20 : r.a > 25 ? -10 : r.a < -50 ? -3 : 0; if (c && ageOf(q, S.day) > 3) remember(S, q, c < -25 ? `${p.fn} is gone. ${p.fn}.` : `${name(p)} died.`, c * (.8 + q.tr.kind * .3), p.id); if (q.partner === p.id) { q.partner = null; q.married = 0; r.k = 'family'; } }
   if (!S.dis || S.dis.phase !== 'impact') news(S, `${name(p)}, ${a}, has died${how ? ' ' + how : ''}.`, 'death', p.id); const kids = p.kids.map(i => S.byId.get(i)).filter(k => k && k.alive && ageOf(k, S.day) < 18); for (const k of kids) if (!k.par.some(i => S.byId.get(i)?.alive)) rehome(S, k);
 }
-function rehome(S, k) { const fam = Object.entries(k.rel).filter(([i, r]) => r.k === 'family').map(([i]) => S.byId.get(+i)).find(q => q && q.alive && ageOf(q, S.day) >= 18 && q.flat >= 0) || S.people.find(q => q.alive && q.d === k.d && q.partner && q.tr.kind > .6 && ageOf(q, S.day) > 26 && ageOf(q, S.day) < 58 && (q.flat >= 0 || q.d !== LOCAL)); if (!fam) return; k.flat = fam.flat; if (!k.rel[fam.id]) both(S, fam, k, 'family', 45, 'took them in'); remember(S, k, `Living with ${fam.fn} now. My things are in two boxes.`, -12, fam.id); }
+function rehome(S, k) { const fam = Object.entries(k.rel).filter(([i, r]) => r.k === 'family').map(([i]) => S.byId.get(+i)).find(q => q && q.alive && ageOf(q, S.day) >= 18 && q.flat >= 0) || S.people.find(q => q.alive && q.d === k.d && q.partner && q.tr.kind > .6 && ageOf(q, S.day) > 26 && ageOf(q, S.day) < 58 && (q.flat >= 0 || q.d !== LOCAL)); if (!fam) return; k.flat = fam.flat; k.hf = fam.hf; if (!k.rel[fam.id]) both(S, fam, k, 'family', 45, 'took them in'); remember(S, k, `Living with ${fam.fn} now. My things are in two boxes.`, -12, fam.id); }
 export function freeFlat(S) { const u = new Set(S.people.filter(p => p.alive && p.flat >= 0).map(p => p.flat)), o = []; for (let i = 0; i < FLATS; i++) if (!u.has(i) && S.bld[flatInfo(i).b.idx].hp > 60) o.push(i); return o.length ? pick(o) : -1; }
 export function moveTo(S, ps, f) { S.hh[f] = S.hh[f] || { food: 3 }; for (const p of ps) p.flat = f; }
 function split(S, a, b, why) { const ra = a.rel[b.id], rb = b.rel[a.id]; a.partner = b.partner = null; const was = a.married; a.married = b.married = 0; if (ra) { ra.k = 'ex'; ra.a = Math.min(ra.a, -10); } if (rb) { rb.k = 'ex'; rb.a = Math.min(rb.a, -10); } remember(S, a, `It’s over with ${b.fn}. ${why}`, -22, b.id); remember(S, b, `${a.fn} left.`, -26, a.id); if (a.flat === b.flat && a.d === LOCAL) { const f = freeFlat(S); if (f >= 0) moveTo(S, [a], f); } news(S, `${name(a)} and ${name(b)} have ${was ? 'divorced' : 'split up'}.`, 'love', a.id); }
@@ -258,11 +259,11 @@ function daily(S) {
     // work
     if (p.job) {
       if (a >= L.pension && chance(.12)) { remember(S, p, `Retired after ${Math.max(1, Math.round((N - p.job.since) / 84))} years at ${p.job.emp}.`, 10); p.job = null; }
-      else if (p.job.b !== 'away' && S.bld[places[p.job.b].b].hp < 40 && !S.dis) p.job = null;
+      else if (p.job.b !== 'away' && p.d === LOCAL && S.bld[places[p.job.b].b].hp < 40 && !S.dis) p.job = null;
       else if (chance(.0004 + Math.max(0, 26 - p.job.perf) * .0022)) { remember(S, p, `Sacked from ${p.job.emp}. Security walked me out.`, -24); news(S, `${name(p)} was sacked by ${p.job.emp}.`, 'work', p.id); p.job = null; }
       else if (local < target - .012 && chance((target - local) * .1)) { remember(S, p, `Laid off. ${p.job.emp} is “restructuring”.`, -20); news(S, `${p.job.emp} let ${name(p)} go.`, 'work', p.id); p.job = null; }
       else if (p.job.lvl < 4 && N - p.job.since > 18 && p.job.perf > 66 && chance((p.job.perf - 60) * .0004)) { p.job.lvl++; p.job.since = N; p.job.perf -= 14; remember(S, p, `Promoted! ${['', 'Senior', 'Lead', 'Principal', 'Chief'][p.job.lvl]} ${p.job.title.toLowerCase()}. Me!`, 20); if (S.faved.includes(p.id)) news(S, `${name(p)} was promoted at ${p.job.emp}.`, 'work', p.id); }
-    } else if (a >= Math.max(16, L.schoolLeave) && a < L.pension && !p.jail && !p.rules.nowork && p.d === LOCAL && (a > 21 || p.edu < 50 || chance(.02)) && (!p.kids.length || !p.kids.some(i => S.byId.get(i) && ageOf(S.byId.get(i), N) < 1) || p.sex === 'm') && chance(local > target ? .22 : .035)) { if (chance(.55)) { if (giveJob(S, p)) { remember(S, p, `Got the job! ${p.job.title} at ${p.job.emp}.`, 18); news(S, `${name(p)} started as a ${p.job.title.toLowerCase()} at ${p.job.emp}.`, 'work', p.id); } } else if (chance(.4)) remember(S, p, 'Another rejection. “We went with someone else.”', -7); }
+    } else if (a >= Math.max(16, L.schoolLeave) && a < L.pension && !p.jail && !p.rules.nowork && (a > 21 || p.edu < 50 || chance(.02)) && (!p.kids.length || !p.kids.some(i => S.byId.get(i) && ageOf(S.byId.get(i), N) < 1) || p.sex === 'm') && chance(local > target ? .22 : .035)) { if (chance(.55)) { if (giveJob(S, p)) { remember(S, p, `Got the job! ${p.job.title} at ${p.job.emp}.`, 18); news(S, `${name(p)} started as a ${p.job.title.toLowerCase()} at ${p.job.emp}.`, 'work', p.id); } } else if (chance(.4)) remember(S, p, 'Another rejection. “We went with someone else.”', -7); }
     // school leavers
     if (bday && a === L.schoolLeave) { remember(S, p, p.edu > 60 ? 'Finished school with good grades. They read my name out.' : p.edu > 38 ? 'Finished school. Did all right in the end.' : 'Left school with nothing to show for it.', p.edu > 60 ? 16 : p.edu > 38 ? 6 : -12); }
     // health
@@ -279,7 +280,7 @@ function daily(S) {
         if (!p.married && r.a > 78 && N - (r.since || 0) > 40 && chance(.0018) && (p.sex !== fam.sex || L.marriage)) { p.married = fam.married = 1; S.count.wed++; remember(S, p, `Married ${fam.fn} at the District Hall.`, 28, fam.id); remember(S, fam, `Married ${p.fn} at the District Hall.`, 28, p.id); news(S, `${name(p)} and ${name(fam)} got married.`, 'love', p.id); } }
       const w = p.sex === 'f' ? p : fam.sex === 'f' ? fam : null; if (w && p.sex !== fam.sex && !w.preg && p.flat === fam.flat) { const wa = ageOf(w, N); if (wa >= 20 && wa < 43 && w.kids.length < 4 && r && r.a > 35 && chance(.0036 * (1 - w.kids.length * .2) * (S.dis ? .2 : 1))) { w.preg = 1; for (const q of [w, w === p ? fam : p]) remember(S, q, 'We’re having a baby.', 20); } }
     }
-    if (p.preg) { p.preg++; if (p.preg > 63) { p.preg = 0; const dad = fam || null, k = newPerson(S, { born: N, ln: p.ln, flat: p.flat, d: p.d, par: [p.id, ...(dad ? [dad.id] : [])] }); k.need.food = 90; k.at = p.d === LOCAL ? homeAt(S, k) : 'far'; enter(k, k.at); for (const q of [p, dad]) if (q) { q.kids.push(k.id); both(S, q, k, 'family', 88, 'family'); remember(S, q, `${k.fn} was born.`, 32, k.id); } k.since = S.t; makePlan(S, k); S.count.born++; news(S, `${name(p)} had a baby ${k.sex === 'f' ? 'girl' : 'boy'}, ${k.fn}.`, 'birth', k.id); } }
+    if (p.preg) { p.preg++; if (p.preg > 63) { p.preg = 0; const dad = fam || null, k = newPerson(S, { born: N, ln: p.ln, flat: p.flat, d: p.d, par: [p.id, ...(dad ? [dad.id] : [])] }); k.need.food = 90; k.at = p.d === LOCAL ? homeAt(S, k) : 'far'; enter(k, k.at); k.hf = p.hf; for (const q of [p, dad]) if (q) { q.kids.push(k.id); both(S, q, k, 'family', 88, 'family'); remember(S, q, `${k.fn} was born.`, 32, k.id); } k.since = S.t; makePlan(S, k); S.count.born++; news(S, `${name(p)} had a baby ${k.sex === 'f' ? 'girl' : 'boy'}, ${k.fn}.`, 'birth', k.id); } }
     if (a >= 19 && a < 40 && p.par.length && p.d === LOCAL && p.job && p.money > 900 && p.flat >= 0 && p.par.some(i => S.byId.get(i)?.flat === p.flat) && chance(.02) && !S.dis) { const f = freeFlat(S); if (f >= 0) { moveTo(S, [p], f); remember(S, p, `My own place: ${flatInfo(f).label}. It echoes.`, 16); for (const i of p.par) { const q = S.byId.get(i); if (q?.alive) remember(S, q, `${p.fn} moved out. Too quiet now.`, -6, p.id); } } }
     if (p.partner) p.need.social = clamp(p.need.social + 5, 0, 100); tempt(S, p); for (const i in p.rel) { const r = p.rel[i]; if (r.k === 'friend' && N - r.d > 6) r.a *= .985; }
   }
@@ -298,3 +299,21 @@ export function meet(S, di, group) { // turn one member of a group into a full p
 }
 export { enter, leave, finishAct, wakeAt, total };
 export function remember2(S, p, k) { const on = p.rules[k], s = { indoors: ['Somehow I just don’t go out any more.', 'I can go out again. Where to first?'], nodrive: ['They took my licence. Bus it is.', 'Got my licence back.'], dry: ['Not drinking. Not even one.', 'One pint can’t hurt.'], nowork: ['I’m not allowed to work. Not allowed!', 'I can look for work again.'] }[k][on ? 0 : 1]; if (ageOf(p, S.day) > 15) remember(S, p, s, on ? -6 : 6); if (p.alive && !p.leg && p.d === LOCAL && p.act !== 'sleep' && p.act !== 'trapped') replan(S, p); }
+
+// ---- moving between towns. Only one is walked around at a time; the people of the others carry on without being drawn.
+export const canLeave = S => !S.dis || S.dis.phase === 'after';
+export function depart(S, to) {
+  const D = S.dis; S.towns ||= {}; if (D) { for (const p of S.people) if (p.alive && p.trapped) { p.trapped = 0; if (chance(.3)) die(S, p, 'before anyone could reach them'); } }
+  S.towns[LOCAL] = { bld: S.bld, hh: S.hh, util: S.util, scars: S.scars, wash: S.wash || null, dis: D, t: S.t }; S.dis = null;
+  for (const p of S.people) if (p.alive && p.d === LOCAL) { p.hf = p.flat; p.hcar = p.car; p.flat = -1; p.car = -1; p.leg = null; p.legs = []; p.driving = 0; p.resp = null; if (p.at !== 'prison') { leave(p); p.at = 'far'; if (p.act !== 'sleep') p.act = 'home'; p.since = S.t; } }
+  S.here = to; S.arriving = 1;
+}
+export function arriveTown(S) { // called after loading into a town the save has just moved to
+  const T = S.towns?.[LOCAL], mine = S.people.filter(p => p.alive && p.d === LOCAL); S.here = LOCAL; delete S.arriving;
+  if (T) { const days = Math.max(0, (S.t - T.t) / DAY), def = .4 + S.laws.defence / 80; Object.assign(S, { bld: T.bld, hh: T.hh, util: T.util, scars: T.scars, wash: T.wash, dis: T.dis }); S.bld.forEach(b => { if (b.hp < 100) { b.hp = Math.min(100, b.hp + days * 2.4 * def); if (days > 1) b.fire = 0; } }); S.util.grid = Math.min(1, S.util.grid + days * .11 * def); S.util.food = Math.min(1, S.util.food + days * .11 * def); if (S.dis) { S.dis.nextH = S.t; S.dis.rubble = S.dis.rubble.filter(i => S.bld[places[i].b].hp < 99.5); } delete S.towns[LOCAL]; }
+  else { S.bld = buildings.map(() => ({ hp: 100 })); S.hh = {}; S.util = { power: 1, grid: 1, food: 1 }; S.scars = []; S.wash = null; S.dis = null; populate(S); }
+  for (const p of mine) { const kin = [p.partner, ...p.par].map(i => S.byId.get(i)).find(q => q && q.d === LOCAL && q.hf >= 0); p.flat = p.hf ?? kin?.hf ?? -1; p.car = p.hcar ?? -1; if (p.flat >= 0 && S.bld[flatInfo(p.flat).b.idx].hp < 40) p.flat = -1; delete p.hf; delete p.hcar; }
+  const loose = mine.filter(p => p.flat < 0 && !T); for (const p of loose) if (p.flat < 0) { const f = freeFlat(S); if (f < 0) break; moveTo(S, mine.filter(q => q === p || q.id === p.partner || q.par.includes(p.id) || p.par.includes(q.id)), f); }
+  assignCars(S); for (const p of S.people) if (p.alive && p.d === LOCAL && p.at !== 'prison') { if (p.flat >= 0) S.hh[p.flat] ||= { food: 3 }; p.leg = null; p.legs = []; p.news.dis = S.dis ? 1 : 0; leave(p); enter(p, homeAt(S, p)); p.since = S.t; replan(S, p); const it = p.plan[p.pi]; if (it && it.t <= S.t + 13 && it.act !== 'evac') { const to = it.place; leave(p); enter(p, to); p.act = it.act; if (p.pi + 1 < p.plan.length) p.pi++; wakeAt(p, Math.max(S.t + .1, p.plan[p.pi].t > S.t ? p.plan[p.pi].t : S.t + 30)); } }
+  for (const p of S.people) if (p.alive && p.d !== LOCAL) wakeAt(p, Math.max(S.t + .05, p.next || 0));
+}
