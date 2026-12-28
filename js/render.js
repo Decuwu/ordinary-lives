@@ -9,7 +9,7 @@ import * as B from './build3d.js';
 import { posOf, PACE } from './sim.js'; import { unitAt } from './services.js';
 import { ageOf } from './people.js';
 import { moodCol } from './text.js';
-import { LOOK } from './towns/looks.js'; import * as Post from './post.js'; import { Vehicles } from './vehicles.js'; import { lamps } from './paint.js';
+import { LOOK } from './towns/looks.js'; import * as Post from './post.js'; import { Vehicles } from './vehicles.js'; import { Fete } from './fete.js'; import { lamps } from './paint.js';
 
 const U = { uT: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLeaf: { value: 1 }, uMask: { value: null }, uNoise: { value: null }, uLit: { value: null }, uG1: { value: new THREE.Color() }, uG2: { value: new THREE.Color() }, uL1: { value: new THREE.Color() }, uL2: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uFire: { value: [...Array(5)].map(() => new THREE.Vector4(0, 0, 1, 0)) }, uPal: { value: [] }, uTv: { value: 0 }, uMud: { value: new THREE.Vector4(0, 0, 0, 0) },
   uCloud: { value: 0 }, uCl: { value: new THREE.Vector2() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uViewD: { value: new THREE.Vector3(0, 1, 0) }, uSunK: { value: 0 } };
@@ -36,7 +36,7 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas; const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: /shot/.test(location.search) }); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1400); this.x = LOCALE.cam[0]; this.z = LOCALE.cam[1]; this.span = 118; this.rot = 0; this.rotV = 0; this.lens = false; this.follow = null; this.sel = null; this.shake = 0; this.cars = []; this.lastSun = -9; this.shadowAt = 0; this.o = [0, 0, 0]; this.vis = [];
-    this.build(); this.veh = new Vehicles(this, patch, U); this.size(); addEventListener('resize', () => this.size());
+    this.build(); this.veh = new Vehicles(this, patch, U); this.fete = new Fete(this); this.size(); addEventListener('resize', () => this.size());
   }
   size() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setSize(w, h, false); Post.resize(this); }
   build() {
@@ -158,6 +158,6 @@ export class View {
     this.S = S; const cloud = (this.coarse ? .3 : S.weather.k === 'cloud' ? .2 : 0) * (1 - this.night || 0); U.uCloud.value += (cloud - U.uCloud.value) * .04; const cl = U.uCl.value; cl.set((cl.x + dt * .0035) % 1, (cl.y + dt * .0017) % 1);
     U.uSunD.value.fromArray(this.sd || [0, 1, 0]); const va = Math.PI / 4 + this.rotV * Math.PI / 2; U.uViewD.value.set(Math.sin(va) * .84, .545, Math.cos(va) * .84); U.uSunK.value = this.shK || 0; this.litMat.color.setScalar(lerp(.8, 1.2, this.night || 0));
     U.uT.value = now / 1000 % 1000; U.uTv.value = now / 1000 % 100; this.light(S); this.camera(dt); if (!this.winAt || now - this.winAt > 400) { this.winAt = now; this.windows(S); this.ruins(S); this.aftermath(S); } this.traffic(S); this.movers(S, now); this.smoke(S, now); if (this.coast) { this.coast.draw(S, now, U); const D = S.dis; if (D && D.type === 'tsunami' && D.phase === 'impact' && this.boomed !== D.boom && S.t - D.boom < 60) { this.boomed = D.boom; this.shake = .5; navigator.vibrate?.(400); } }
-    const W = S.weather.k, wk = W === 'rain' ? 1 : W === 'snow' ? 1 : 0; this.fx.uA.value += (wk * .8 - this.fx.uA.value) * .04; if (wk) this.fx.uK.value = W === 'rain' ? 1 : 0; this.rain.visible = this.fx.uA.value > .02; this.fx.uC.value.set(this.x, 0, this.z); this.fx.uSp.value = this.span; this.fx.uPx.value = this.r.getPixelRatio() * 2; this.fx.uB.value = lerp(1, .42, this.night); this.veh.draw(S, now); Post.render(this);
+    const W = S.weather.k, wk = W === 'rain' ? 1 : W === 'snow' ? 1 : 0; this.fx.uA.value += (wk * .8 - this.fx.uA.value) * .04; if (wk) this.fx.uK.value = W === 'rain' ? 1 : 0; this.rain.visible = this.fx.uA.value > .02; this.fx.uC.value.set(this.x, 0, this.z); this.fx.uSp.value = this.span; this.fx.uPx.value = this.r.getPixelRatio() * 2; this.fx.uB.value = lerp(1, .42, this.night); this.veh.draw(S, now); this.fete.draw(S, now); Post.render(this);
   }
 }

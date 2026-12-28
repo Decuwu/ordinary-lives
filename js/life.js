@@ -138,7 +138,7 @@ export function plan(S, p, day, t, { add, H, stay, max }) { // slot a gathering 
   for (const e of [...does(S)].filter(e => e.day === day).sort((x, y) => x.m - y.m)) {
     const late = e.k === 'market' || e.k === 'fair' ? e.len * .7 : 8, at = Math.max(e.m + hash(p.id, day) * (e.k === 'market' ? 120 : 12), t); if (at > e.m + late || e.k !== 'year' && at > max - 20 || e.k === 'year' && a < 9) continue;
     if (e.who.length ? !e.who.includes(p.id) : hash(p.id * 3, day) > e.pull * wet * (.6 + p.tr.out * .8) * (e.kids ? (a < 16 ? 3 : p.kids.length ? 2 : .2) : 1)) continue; if (e.who.length && !e.pair?.includes(p.id) && hash(p.id, day + 5) > .85) continue;
-    e.came = (e.came || 0) + 1; const len = e.k === 'market' ? 25 + hash(p.id, day + 1) * 40 : e.k === 'fair' ? 50 + hash(p.id, day + 1) * 90 : e.len; if (at > t + 5) add(t, 'home', H); add(at, e.act, e.place); t = at + len + 5;
+    e.came = (e.came || 0) + 1; const len = e.k === 'market' ? 25 + hash(p.id, day + 1) * 40 : e.k === 'fair' ? 50 + hash(p.id, day + 1) * 90 : e.len; if (at > t + 5) add(t, 'home', H); add(at, e.act, e.place); if (e.k === 'wedding') { add(at + len, 'wedding', 'd:' + places.hall.doors[0]); t = at + len + 25; } else t = at + len + 5;
     if (e.k === 'wedding' && a > 15 && isOpen(S, 'pub')) { add(t, 'party', 'pub'); t += 150; } else if (e.k === 'funeral' && a > 17 && isOpen(S, 'cafe')) { add(t, 'eat', 'cafe'); t += 50; } if (e.k === 'year') { add(t, 'sleep', H); }
   } return t;
 }
