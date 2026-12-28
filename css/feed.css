@@ -1,1 +1,15 @@
 /* the news feed and follow screens (feedui.js) */
+/* the news feed */
+.feed{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);min-height:48px}
+.feed:last-child{border-bottom:0}
+.feed .kind{flex:none;width:28px;height:28px;border-radius:7px;background:var(--rise);display:grid;place-items:center;margin-top:1px}
+.feed .kind svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.feed .ftext{flex:1;min-width:0}
+.feed small{display:block;color:var(--dim);font-size:13.5px;line-height:1.35;margin-top:2px}
+.feed.big{background:var(--rise);border-bottom:0;border-radius:8px;padding:11px 10px;margin:0 0 6px;font-size:16.5px}
+.feed.big .kind{background:var(--panel)}
+/* what the camera is following */
+#followbar{pointer-events:auto;display:inline-flex;gap:12px;align-items:center;margin-top:8px;padding:3px 4px 3px 14px;border-radius:20px;background:rgba(23,25,39,.92);font:600 14px var(--cond);text-shadow:none;max-width:84vw}
+#followbar[hidden]{display:none}
+#followbar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#followbar button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--lamp);color:#2a1d0c;font:600 14px var(--cond)}
