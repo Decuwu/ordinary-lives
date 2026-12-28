@@ -69,10 +69,10 @@ export const weight = (S, e) => Math.abs(e.v) * Math.exp(-(S.t - e.t) / 1440 / (
 export function bond(S, a, b, k, aff, how) { a.rel[b.id] = { k, a: clamp(Math.round(aff + gauss() * 8), -100, 100), how, d: S.day }; }
 export const both = (S, a, b, k, aff, how) => { bond(S, a, b, k, aff, how); bond(S, b, a, k, aff, how); };
 
-export function posts(S, b) { const n = {}; for (const p of S.people) if (p.alive && p.d === LOCAL && p.job && p.job.b === b) n[p.job.title] = (n[p.job.title] || 0) + 1; return EMPLOY[b].jobs.filter(j => (n[j[0]] || 0) < j[2]); }
+export function posts(S, b) { const n = {}; for (const p of S.people) if (p.alive && p.d === LOCAL && p.job && p.job.b === b) n[p.job.title] = (n[p.job.title] || 0) + 1; return EMPLOY[b].jobs.filter(j => (n[j[0]] || 0) < Math.max(1, Math.round(j[2] * (S.firms?.[b]?.size ?? 1)))); }
 export function giveJob(S, p, start = false) {
   const brain = p.edu / 100, L = S.laws, opts = [];
-  for (const b of Object.keys(EMPLOY)) { if (p.d !== LOCAL || S.bld[places[b].b].hp < 40) continue; if (b === 'pub' && ageOf(p, S.day) < L.alcoholAge) continue; for (const j of S.open ? S.open[b] : posts(S, b)) if (j[1] < 34 || (p.sk.people > 60 && brain > .6)) opts.push([start ? 5 : 3, b, j]); }
+  for (const b of Object.keys(EMPLOY)) { if (p.d !== LOCAL || S.bld[places[b].b].hp < 40 || S.firms?.[b]?.shut) continue; if (b === 'pub' && ageOf(p, S.day) < L.alcoholAge) continue; for (const j of S.open ? S.open[b] : posts(S, b)) if (j[1] < 34 || (p.sk.people > 60 && brain > .6)) opts.push([start ? 5 : 3, b, j]); }
   for (const j of AWAY) if (!S.dis || S.dis.phase !== 'after') opts.push([start ? 2.1 : 1, 'away', j]);
   const a = ageOf(p, S.day), fit = opts.filter(o => o[2][1] <= (a < 18 ? 12.5 : a < 21 ? 17 : a < 25 ? 30 : 99)).map(o => [o[0] * (o[2][2] > 8 ? 1.5 : 1) * Math.exp(-Math.pow((o[2][1] - (11 + brain * brain * 21)) / 5, 2)) + .001, o]);
   if (!fit.length) return null; const [, b, j] = weighted(fit);
