@@ -8,4 +8,4 @@ The rule that makes it possible on a phone: only what you are looking at runs in
 5. **The ages** (Opus). Time runs forward from tribes to the space age and can fall back. Buildings, jobs, laws, beliefs and dangers change with the era. Inspired by the fridge civilisation in Love, Death & Robots ("Ice Age").
 6. **More districts, then the world, then the galaxy.** Other countries, then colonies and planets, each as groups until you zoom in.
 
-Smaller things: more of the 12 districts to walk around; a coast-wide wave seen from inland towns.
+Smaller things: the other 6 districts to walk around (Thornley, Highfell, Eastmarsh, Corran, Dunmoor, Ostwick); night shifts past midnight; a coast-wide wave seen from inland towns. Batch 3 already did arrests, trials and prison, so step 2 is now motives, gangs and investigations.
