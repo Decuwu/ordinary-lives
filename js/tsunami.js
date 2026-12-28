@@ -51,7 +51,7 @@ function hitPerson(S, p, k, dead) {
   if (dep > .7) { p.hurt = clamp(p.hurt + range(10, 60), 0, 92); D.hurt++; if (a > 3) remember(S, p, pick(['It took my legs and I held on to a lamp post and I did not let go.', 'I was under it for so long. Something hit me. I came up by a roof.']), -30); const near = buildings.filter(b => S.bld[b.idx].hp > 0 && b.z < z + 12).sort((x, y) => Math.hypot(x.x - o[0], x.z - z) - Math.hypot(y.x - o[0], y.z - z))[0]; if (dep > 2 && near && chance(.65)) strand(S, p, near); }
 }
 function hitBuilding(S, b) {
-  const D = S.dis, B = S.bld[b.idx], dep = peak(D, b.z + b.d / 2); if (dep < .3) return; const strong = b.floors > 5 || b.id === 'hall' || b.id === 'school' ? .5 : b.row ? 1 : 1.15; const dmg = dep < 1 ? 5 : dep * 13.2 * strong * range(.75, 1.2); B.hp = clamp(B.hp - dmg, 0, 100); if (B.hp < 40) D.rubble.push(b.id); D.hitN = (D.hitN || 0) + 1;
+  const D = S.dis, B = S.bld[b.idx], dep = peak(D, b.z + b.d / 2); if (dep < .3) return; const strong = b.floors > 5 || b.id === 'hall' || b.id === 'school' ? .5 : b.row ? 1 : 1.15; const dmg = dep < 1 ? 5 : dep * 13.2 * strong * range(.85, 1.2); B.hp = clamp(B.hp - dmg, 0, 100); if (B.hp < 40) D.rubble.push(b.id); D.hitN = (D.hitN || 0) + 1;
   if (b.flats) for (const p of S.people) if (p.alive && p.d === LOCAL && p.flat >= b.flatBase && p.flat < b.flatBase + b.flats) { const y = floorY(b, flatInfo(p.flat).floor); if (B.hp >= 40 && y < dep - .4) { if (S.hh[p.flat]) S.hh[p.flat].food = 0; if (ageOf(p, S.day) > 17) { p.money -= Math.max(0, p.money) * .25; if (chance(.6)) remember(S, p, 'Everything on the ground floor is gone. There is a boat in the hall.', -14); } } }
 }
 export function flow(S) { // called as time passes while the water is in the streets
