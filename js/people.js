@@ -1,6 +1,6 @@
 // Creating people: names, traits, jobs, households, friendships and the pasts they arrive with.
 import { chance, range, irange, pick, gauss, weighted, clamp, rnd } from './util.js';
-import { FLATS, places, buildings, PORT } from './world.js';
+import { FLATS, places, buildings, DEF } from './world.js';
 import { DISTRICTS, GROUPS, LOCAL } from './country.js';
 const F = 'Amelia Olivia Isla Freya Maya Aisha Zofia Hana Elena Mila Nadia Grace Ruby Leila Katya Irina Daria Petra Vera Ludmila Ingrid Astrid Sofia Clara Rosa Priya Anika Mei Yasmin Fatima Niamh Erin Megan Holly Jade Kelly Tara Donna Sheila Maureen Dorothy Edith Joan Marta Agnes Bozena Olga Renata Silvia Tilda Una Wanda Yelena Zara Beth Carys Esme Nell Poppy Willa'.split(' ');
 const M = 'Oliver Noah Leo Arthur Adam Jakub Tomas Ivan Marek Pavel Anton Dmitri Viktor Oskar Emil Lukas Milo Finn Callum Liam Sean Connor Rhys Owen Gareth Dean Craig Wayne Barry Derek Ronald Stanley Walter Boris Gregor Janek Kasper Lars Nils Sven Omar Yusuf Hassan Bilal Arjun Ravi Wei Kenji Mateo Diego Hugo Felix Jonah Theo Reuben Silas Tobias Ulrich Vlad Wilf Zack Ned'.split(' ');
@@ -20,8 +20,16 @@ export const EMPLOY = {
   cinema: { shift: 4, rota: 1, jobs: [['Usher', 12, 6], ['Projectionist', 15, 2], ['Cinema manager', 20, 1]] },
   hall: { shift: 0, jobs: [['Clerk', 13, 7], ['Housing officer', 16, 4], ['Social worker', 19, 4], ['Councillor', 27, 2]] },
 };
-if (PORT) EMPLOY.works = { shift: -2, jobs: [['Docker', 14, 26], ['Fish packer', 12, 18], ['Boatbuilder', 19, 12], ['Crane driver', 18, 8], ['Trawler hand', 15, 16], ['Harbour pilot', 27, 3], ['Harbour master', 38, 1]] };
-const AWAY = [['Warehouse picker', 12, 9], ['Care worker', 12, 9], ['Cleaner', 12, 9], ['Delivery driver', 12.5, 3], ['Bus driver', 15, 4], ['Electrician', 20, 4], ['Plumber', 20, 4], ['Builder', 16, 4], ['Chef', 14, 9], ['Mechanic', 17, 4], ['Hairdresser', 12.5, 9], ['Bank clerk', 15, 5], ['Graphic designer', 18, 5], ['Civil servant', 19, 5], ['Journalist', 19, 5], ['Paramedic', 20, 4], ['Engineer', 27, 6], ['Lawyer', 41, 6], ['Architect', 31, 6], ['Estate agent', 17, 5], ['Train driver', 26, 4], ['Hotel receptionist', 12, 3]];
+if (DEF.works) EMPLOY.works = DEF.works;
+Object.assign(EMPLOY, { // the big services: same ids in every town
+  brigade: { shift: -1, rota: 1, jobs: [['Firefighter', 18, 14], ['Watch manager', 24, 2], ['Station commander', 34, 1]] },
+  hospital: { shift: -1, rota: 1, jobs: [['Paramedic', 20, 10], ['Hospital nurse', 20, 12], ['Surgeon', 52, 3], ['Hospital doctor', 44, 4], ['Hospital porter', 12.5, 4], ['Hospital cleaner', 12, 3]] },
+  court: { shift: 0, jobs: [['Court clerk', 14, 4], ['Solicitor', 30, 4], ['Prosecutor', 34, 2], ['Judge', 56, 2]] },
+  barracks: { shift: -1, rota: 1, jobs: [['Soldier', 16, 18], ['Sergeant', 22, 3], ['Army engineer', 24, 4], ['Major', 42, 1]] },
+  prison: { shift: -1, rota: 1, jobs: [['Prison officer', 16, 10], ['Prison cook', 12, 2], ['Prison governor', 36, 1]] },
+});
+EMPLOY.police.jobs.push(['Armed response officer', 26, 4], ['Drugs officer', 24, 4]);
+const AWAY = [['Warehouse picker', 12, 9], ['Care worker', 12, 9], ['Cleaner', 12, 9], ['Delivery driver', 12.5, 3], ['Bus driver', 15, 4], ['Electrician', 20, 4], ['Plumber', 20, 4], ['Builder', 16, 4], ['Chef', 14, 9], ['Mechanic', 17, 4], ['Hairdresser', 12.5, 9], ['Bank clerk', 15, 5], ['Graphic designer', 18, 5], ['Civil servant', 19, 5], ['Journalist', 19, 5], ['Engineer', 27, 6], ['Lawyer', 41, 6], ['Architect', 31, 6], ['Estate agent', 17, 5], ['Train driver', 26, 4], ['Hotel receptionist', 12, 3]];
 const EMP = { 'Warehouse picker': ['Northgate Logistics'], 'Delivery driver': ['Northgate Logistics', 'Marlow Parcels'], 'Care worker': ['Brightwater Care', 'Elmfield House'], 'Cleaner': ['Fenwick Services'], 'Bus driver': ['City Transit'], 'Train driver': ['Merrow Rail'], 'Chef': ['the Halden Hotel', 'Luca’s'], 'Hotel receptionist': ['the Halden Hotel'], 'Paramedic': ['the Royal Infirmary'], 'Journalist': ['the Merrow Post'], 'Civil servant': ['the Home Ministry', 'the Tax Office'], 'Bank clerk': ['Vell & Co'], 'Lawyer': ['Ostrow Partners'], 'Hairdresser': ['Snip', 'Marta’s Salon'], 'Estate agent': ['Keys & Kerr'], 'Mechanic': ['Pike’s Garage'] };
 const FIRM = ['Fenwick Services', 'Halden Group', 'Marlow Works', 'Brightwater'];
 // more trades (pushed here so the lists above stay as they were)
@@ -55,7 +63,7 @@ export function newPerson(S, o) {
 }
 export function remember(S, p, s, v, who, t = S.t) {
   p.mem.push({ t: Math.round(t), s, v: Math.round(v), who });
-  if (p.mem.length > 26) { let w = 0, m = 1e9; p.mem.forEach((e, i) => { const x = weight(S, e); if (x < m) { m = x; w = i; } }); p.mem.splice(w, 1); }
+  if (p.mem.length > 18) { let w = 0, m = 1e9; p.mem.forEach((e, i) => { const x = weight(S, e); if (x < m) { m = x; w = i; } }); p.mem.splice(w, 1); }
 }
 export const weight = (S, e) => Math.abs(e.v) * Math.exp(-(S.t - e.t) / 1440 / (4 + Math.abs(e.v) * 1.6));
 export function bond(S, a, b, k, aff, how) { a.rel[b.id] = { k, a: clamp(Math.round(aff + gauss() * 8), -100, 100), how, d: S.day }; }
@@ -119,5 +127,5 @@ export function populate(S) {
   mix(by(p => { const a = ageOf(p, day); return a > 4 && a < 17 ? 's' + a : null; }), 'friend', 2, 'same class', -40, 75);
   mix(by(p => ageOf(p, day) > 17 ? 'n' + (p.flat >> 4) : null), 'friend', 1, 'neighbours', -30, 50);
   mix(by(p => ageOf(p, day) > 17 ? p.hob[0] : null), 'friend', 1, 'met through ' + 'a hobby', 5, 65);
-  for (const p of S.people) for (const [id, r] of Object.entries(p.rel)) if (r.k === 'friend' && r.a < -15 && chance(.6)) { const q = S.byId.get(+id); remember(S, p, `${q.fn} ${pick(['talked about me behind my back', 'took the credit for something I did', 'never paid me back', 'laughed at me in front of everyone', 'keeps blaming me for the noise'])}.`, r.a / 5, q.id, S.t - range(3, 60) * 1440); }
+  for (const p of S.people) for (const [id, r] of Object.entries(p.rel)) if (r.k === 'friend' && r.a < -15 && chance(.6)) { const q = S.byId.get(+id); if (!q) continue; remember(S, p, `${q.fn} ${pick(['talked about me behind my back', 'took the credit for something I did', 'never paid me back', 'laughed at me in front of everyone', 'keeps blaming me for the noise'])}.`, r.a / 5, q.id, S.t - range(3, 60) * 1440); }
 }

@@ -5,12 +5,12 @@ import { DISTRICTS, LOCAL, strike } from './country.js';
 import { remember, ageOf, name } from './people.js';
 import * as Sim from './sim.js';
 import * as Sea from './tsunami.js';
-import { LOCALE, PORT } from './world.js';
+import { LOCALE, COAST } from './world.js';
 export const isSea = D => D?.type === 'tsunami', KIND = D => isSea(D) ? 'wave' : 'meteor';
 export const SIZES = [{ n: 'Fireball', r: 16, d: 'Shatters a building or two', c: .00002, s: .01 }, { n: 'City-breaker', r: 48, d: 'Flattens a few blocks', c: .004, s: .12 }, { n: 'Catastrophe', r: 105, d: 'Ruins the district and shakes the country', c: .16, s: .6 }];
 
 export function launch(S, size, x, z, type = 'meteor') {
-  if (type === 'tsunami') return PORT && launchSea(S, size);
+  if (type === 'tsunami') return COAST && launchSea(S, size);
   if (S.dis && S.dis.phase !== 'after') return false; const def = S.laws.defence, lead = def < 10 ? 0 : Math.round((def / 100) * [150, 420, 960][size]);
   const D = S.dis = { type: 'meteor', size, x, z, r: SIZES[size].r, phase: 'warning', at: S.t + lead + 3, lead, dead: 0, hurt: 0, saved: 0, start: S.day, log: [] };
   if (lead) { Sim.news(S, `Civil defence warning: a meteor will strike ${LOCALE.name} in about ${lead > 90 ? Math.round(lead / 60) + ' hours' : lead + ' minutes'}. Leave or take shelter.`, 'disaster', null, 2); for (const p of S.people) if (p.alive && p.d === LOCAL) { p.news.dis = 0; const w = p.act === 'sleep' ? .12 : p.act === 'tv' || p.act === 'home' ? .75 : .35; if (chance(w * clamp(def / 80, .3, 1.15))) { p.news.dis = 1; react(S, p); } } D.nextTell = S.t + 15; }
