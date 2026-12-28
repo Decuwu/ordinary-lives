@@ -24,6 +24,16 @@ if (PORT) EMPLOY.works = { shift: -2, jobs: [['Docker', 14, 26], ['Fish packer',
 const AWAY = [['Warehouse picker', 12, 9], ['Care worker', 12, 9], ['Cleaner', 12, 9], ['Delivery driver', 12.5, 3], ['Bus driver', 15, 4], ['Electrician', 20, 4], ['Plumber', 20, 4], ['Builder', 16, 4], ['Chef', 14, 9], ['Mechanic', 17, 4], ['Hairdresser', 12.5, 9], ['Bank clerk', 15, 5], ['Graphic designer', 18, 5], ['Civil servant', 19, 5], ['Journalist', 19, 5], ['Paramedic', 20, 4], ['Engineer', 27, 6], ['Lawyer', 41, 6], ['Architect', 31, 6], ['Estate agent', 17, 5], ['Train driver', 26, 4], ['Hotel receptionist', 12, 3]];
 const EMP = { 'Warehouse picker': ['Northgate Logistics'], 'Delivery driver': ['Northgate Logistics', 'Marlow Parcels'], 'Care worker': ['Brightwater Care', 'Elmfield House'], 'Cleaner': ['Fenwick Services'], 'Bus driver': ['City Transit'], 'Train driver': ['Merrow Rail'], 'Chef': ['the Halden Hotel', 'Luca’s'], 'Hotel receptionist': ['the Halden Hotel'], 'Paramedic': ['the Royal Infirmary'], 'Journalist': ['the Merrow Post'], 'Civil servant': ['the Home Ministry', 'the Tax Office'], 'Bank clerk': ['Vell & Co'], 'Lawyer': ['Ostrow Partners'], 'Hairdresser': ['Snip', 'Marta’s Salon'], 'Estate agent': ['Keys & Kerr'], 'Mechanic': ['Pike’s Garage'] };
 const FIRM = ['Fenwick Services', 'Halden Group', 'Marlow Works', 'Brightwater'];
+// more trades (pushed here so the lists above stay as they were)
+EMPLOY.works.jobs.push(['Electrical fitter', 19, 4]);
+EMPLOY.office.jobs.push(['Payroll clerk', 15, 4]);
+EMPLOY.school.jobs.push(['School librarian', 15, 1]);
+EMPLOY.shop.jobs.push(['Baker', 14, 3]);
+EMPLOY.clinic.jobs.push(['Pharmacist', 31, 2], ['Porter', 12.5, 3]);
+EMPLOY.cafe.jobs.push(['Kitchen porter', 12, 2]);
+EMPLOY.hall.jobs.push(['Registrar', 18, 2]);
+AWAY.push(['Refuse collector', 13, 5], ['Postal worker', 13, 5], ['Window cleaner', 12, 3], ['Vet', 30, 3]);
+Object.assign(EMP, { 'Refuse collector': ['the Sanitation Department'], 'Postal worker': ['Merrow Post Office'], 'Window cleaner': ['Clearview'], 'Vet': ['Elm Street Veterinary'] });
 export const name = p => p.fn + ' ' + p.ln;
 export const ageOf = (p, day) => Math.floor((day - p.born) / 84);
 export const isAdult = (p, day) => ageOf(p, day) >= 18;

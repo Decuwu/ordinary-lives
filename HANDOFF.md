@@ -12,7 +12,7 @@
 - **Towns.** `world.js` picks one town at load: `TOWN` (0 Karsk Heights, 3 Port Selwick; `LOCAL` is the same number). Travelling = `Sim.depart`, save, reload, `Sim.arriveTown`. Each town's buildings, homes and damage wait in `S.towns`; its people live on at `far` with `p.hf` = their flat. Every town uses the same place ids (shop, pub, hall...), so never hard-code place names: use `places[id].name` and `LOCALE`.
 - To add a town: a layout function in `world.js`, a `LOCALE`, its paint and mesh branches, signs in `render.js`, and its number in `TOWNS`.
 - `Sim.meet()` turns a group member elsewhere into a full person.
-- POLITICS_LINE
+- `politics` parties, yearly election, voting, law proposals (all state in `S.pol`). `sport` the league (`S.sport`). `civicui` their screens.
 
 ## Tests
 `node tests/run.mjs` (a year), `node tests/laws.mjs` (laws, meteors; add `x` for meteors only), `node tests/port.mjs` (port life, waves, travel), `node tests/politics.mjs`. Serve on 8099, then `python3 tests/play.py`, `python3 tests/travel.py` (phone play-throughs) and `tests/shot.py` (pictures; `Q='&t=3'` for the port).
