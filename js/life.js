@@ -22,18 +22,20 @@ export const sizeOf = (S, id) => S.firms?.[id]?.size ?? 1; // share of the usual
 export function spend(S, id, v) { const f = firms(S)[id]; if (f && !f.shut) f.rev += v; }
 export function wage(S, id, v) { const f = firms(S)[id]; if (f) f.cost += v; }
 export const trade = f => f.h > 80 ? 'Busy and hiring' : f.h > 55 ? 'Doing fine' : f.h > 32 ? 'Quiet lately' : f.h > 14 ? 'Struggling' : 'Close to shutting';
+const NORMAL = { shop: 57.7, pub: 22.3, cafe: 6.5, cinema: 5.6 }; // pounds a week for each adult in town, measured across all six towns under the starting laws
 const OWNER = { pub: 'landlord', cafe: 'owner', shop: 'manager', cinema: 'owner', works: 'owners', office: 'owners' };
 function firmsWeek(S) {
   const F = firms(S), C = S.country, L = S.laws; if (S.dis) { for (const id of FIRMS) F[id].rev = F[id].cost = 0; return; }
   for (const id of FIRMS) {
     const f = F[id], P = places[id], staff = S.people.filter(p => p.alive && p.d === LOCAL && p.job?.b === id);
-    if (f.shut) { if (S.day >= f.shut && chance(clamp(.55 - (C.u - 4.6) * .03, .08, .7))) { f.shut = 0; f.h = 52; f.size = .7; f.n = 1; f.r0 = f.c0 = 0; f.rev = f.cost = 0; news(S, `${P.name} is open again under new ${OWNER[id]}.`, 'work', null, 1, id); for (const p of S.people) if (p.alive && p.d === LOCAL && chance(.12)) remember(S, p, `${P.name} is open again. The street feels right.`, 6); } continue; }
+    if (f.shut) { if (S.day >= f.shut && chance(clamp(.55 - (C.u - 4.6) * .03, .08, .7))) { f.shut = 0; f.h = 52; f.size = .7; f.n = 1; f.c0 = 0; f.rev = f.cost = 0; news(S, `${P.name} is open again under new ${OWNER[id]}.`, 'work', null, 1, id); for (const p of S.people) if (p.alive && p.d === LOCAL && chance(.12)) remember(S, p, `${P.name} is open again. The street feels right.`, 6); } continue; }
     // factories and offices sell to the whole country, the rest live off whoever walks in
-    if (id === 'works' || id === 'office') f.rev = staff.length * 600 * (C.gdp / 100) ** 1.6 * (id === 'works' ? 1.25 - .25 * C.energy : 1.05 - .05 * C.energy) * clamp(1.3 - C.shock, .3, 1.3) * (1 + (100 - (C.pollution > 60 ? 110 : 100)) / 100);
-    const cost = (f.cost + staff.length * Math.max(0, L.sickPay - 60) * .4) * (id === 'works' ? .8 + .2 * C.energy : .93 + .07 * C.energy);
-    if (f.n < 6) { if (f.n > 1) { f.r0 += f.rev / 4; f.c0 += cost / 4; } f.n++; } // the first weeks set what normal is
-    else if (f.r0 > 0 && f.c0 > 0) {
-      const g = f.rev / f.r0 / C.prices ** .3, c = cost / f.c0, k = clamp((g + .15) / (c + .15) - 1, -.6, .5); f.h = clamp(f.h + k * 20 + (62 - f.h) * .09, 0, 100); f.last = g; f.r0 = lerp(f.r0, f.rev, .05); f.c0 = lerp(f.c0, cost, .02);
+    const big = id === 'works' || id === 'office', adults = S.people.reduce((n, p) => n + (p.alive && p.d === LOCAL && ageOf(p, S.day) > 17), 0) || 1;
+    if (big) f.rev = staff.length * 600 * (C.gdp / 100) ** 1.6 * (id === 'works' ? 1.25 - .25 * C.energy : 1.05 - .05 * C.energy) * clamp(1.3 - C.shock, .3, 1.3);
+    const cost = (f.cost + staff.length * Math.max(0, L.sickPay - 60) * .4) * (id === 'works' ? .8 + .2 * C.energy : .93 + .07 * C.energy), usual = big ? staff.length * 600 : NORMAL[id] * adults; // usual: what a normal week brings in
+    if (f.n < 3) { if (f.n) f.c0 += cost / 2; f.n++; f.last = f.rev / (usual || 1) / C.prices; } // the first weeks set what running it costs
+    else if (usual > 0 && f.c0 > 0) {
+      const g = f.rev / usual / C.prices, c = cost / C.prices / f.c0, k = clamp((g + .15) / (c + .15) - 1, -.6, .5); f.h = clamp(f.h + k * 20 + (62 - f.h) * .09, 0, 100); f.last = lerp(f.last ?? g, g, .5); f.c0 = lerp(f.c0, cost, .02);
       if (f.h < 32 && staff.length > 3) { f.size = Math.max(.4, f.size - .08); const out = staff.sort((a, b) => a.job.perf - b.job.perf).slice(0, Math.max(1, Math.round(staff.length * .06))); for (const p of out) { remember(S, p, `${P.name} let me go. Not enough coming in, they said.`, -18); p.lean = clamp(p.lean - .05, -1, 1); p.job = null; } if (!f.warned) { f.warned = 1; news(S, `${P.name} is cutting staff. ${id === 'works' || id === 'office' ? 'Orders are down.' : 'Too few customers.'}`, 'work', null, 1, id); } }
       else if (f.h > 45) f.warned = 0; if (f.h > 80 && f.size < 1.25) { f.size = Math.min(1.25, f.size + .05); if (!f.good) { f.good = 1; news(S, `${P.name} is doing so well it is taking people on.`, 'work', null, 0, id); } } else if (f.h > 50 && f.size < 1) f.size = Math.min(1, f.size + .04); if (f.h < 70) f.good = 0;
       if (f.h < 5) { f.shut = S.day + irange(18, 50); for (const p of S.people) { if (!p.alive || p.d !== LOCAL) continue; if (p.job?.b === id) { remember(S, p, `${P.name} closed for good. We stood outside with our coats on.`, -24); p.job = null; } else if (chance(.2)) remember(S, p, `${P.name} has closed. Lights off, chairs on the tables.`, -5); } news(S, `${P.name} has closed its doors. ${staff.length} people are out of work.`, 'work', null, 2, id); }
@@ -45,7 +47,8 @@ function firmsWeek(S) {
 // ---- catching things
 const BUGS = { cold: { n: 'cold', d: 4, r: .0001, c: .1 }, flu: { n: 'flu', d: 7, r: .0008, c: .1 }, bug: { n: 'stomach bug', d: 2, r: .0001, c: .1 } };
 const KEY = { cold: 'cold', flu: 'flu', 'stomach bug': 'bug' };
-export const carrying = p => p.inc ? p.inc.k : p.ill ? KEY[p.ill.n] : null;
+let today = 0; // illnesses are catching for the first few days only
+export const carrying = p => p.inc ? p.inc.k : p.ill && today - (p.ill.t ?? today) < 4 ? KEY[p.ill.n] : null;
 export function catchIt(S, p, k) { if (!p.alive || p.ill || p.inc || (p.imm?.[k] || 0) > S.day) return false; p.inc = { k, t: S.day + irange(1, 2) }; return true; }
 export function contact(S, a, b) { // two people have been close
   for (const [x, y] of [[a, b], [b, a]]) { const k = carrying(x); if (k && chance(BUGS[k].c * (S.season.cold * .7 + .65) * (1.5 - (y.health ?? 80) / 160) * .8)) catchIt(S, y, k); }
@@ -56,7 +59,7 @@ function bugsDaily(S, A) {
   const N = S.day, L = S.laws, doy = N % YEAR; let ill = 0; const by = {};
   if (doy === 63 && L.jabs) for (const p of A) if (L.jabs === 2 || ageOf(p, N) > 59) { if (chance(.82)) (p.imm ||= {}).flu = N + 70; }
   const homes = new Map(); for (const p of A) {
-    if (p.inc && N >= p.inc.t) { const b = BUGS[p.inc.k]; p.ill = { n: b.n, d: b.d, r: b.r }; p.inc = null; (p.imm ||= {})[KEY[b.n]] = N + (b.n === 'flu' ? 70 : 24); }
+    if (p.inc && N >= p.inc.t) { const b = BUGS[p.inc.k]; p.ill = { n: b.n, d: b.d, r: b.r, t: N }; p.inc = null; (p.imm ||= {})[KEY[b.n]] = N + (b.n === 'flu' ? 70 : 24); }
     if (p.ill) { ill++; by[p.ill.n] = (by[p.ill.n] || 0) + 1; } if (p.flat >= 0 && carrying(p)) homes.set(p.flat, carrying(p));
   }
   for (const p of A) if (p.flat >= 0 && homes.has(p.flat) && chance(.17)) catchIt(S, p, homes.get(p.flat));
@@ -192,7 +195,7 @@ export function lawChanged(S, id, old, v) { S.effects ||= []; const e = S.effect
 
 // ---- once a day, and once a week
 export function daily(S) {
-  firms(S); const N = S.day, A = S.people.filter(p => p.alive && p.d === LOCAL), at = new Map();
+  firms(S); const N = today = S.day, A = S.people.filter(p => p.alive && p.d === LOCAL), at = new Map();
   for (const p of A) {
     const a = ageOf(p, N); bodyDaily(S, p, a); if (p.flat >= 0) { if (!at.has(p.flat)) at.set(p.flat, []); at.get(p.flat).push(p); } if (a > 17) spend(S, 'shop', 8.5 * S.country.prices * (p.money < 0 ? .6 : 1)); if ((p.id + N) % 7 === 0) aimWeek(S, p, a);
     if (a < 15 && p.par.length) { const q = S.byId.get(p.par[(N + p.id) % p.par.length]); if (q?.alive) { p.tr.calm = clamp(p.tr.calm + (q.mood - 55) * .00006, .04, .96); p.tr.kind = clamp(p.tr.kind + ((p.rel[q.id]?.a ?? 50) - 50) * .00005, .04, .96); if (q.edu > 60) p.tr.curious = clamp(p.tr.curious + .0004, .04, .96); } } // children grow into the home they have
