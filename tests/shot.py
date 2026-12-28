@@ -6,7 +6,7 @@ async def main():
         b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width':390,'height':844}, device_scale_factor=2 if '-hi' in sys.argv[1] else 1.5)
         pg.on('console', lambda m: print('LOG', m.type, m.text[:600]) if m.type in('error','warning') else None); pg.on('pageerror', lambda e: print('ERR', str(e)[:900]))
-        await pg.goto('http://localhost:8099/?fresh&shot'+__import__('os').environ.get('Q','')); await pg.wait_for_function('window.G&&G.ready', timeout=120000)
+        await pg.goto(__import__('os').environ.get('URL','http://localhost:8099/')+'?fresh&shot'+__import__('os').environ.get('Q','')); await pg.wait_for_function('window.G&&G.ready', timeout=120000)
         await pg.evaluate('G.dead=true; document.querySelector("#load")?.remove()')
         for a in sys.argv[2:]:
             n, js = a.split('|',1); t=time.time()

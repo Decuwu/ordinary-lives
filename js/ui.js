@@ -5,6 +5,7 @@ import { ageOf, name, SKILLS, HOBBIES } from './people.js';
 import { LAWS, LAW, show, support } from './laws.js';
 import { DISTRICTS, GROUPS, LOCAL, total, mood, distPop, distMood, mixOf } from './country.js';
 import { places, buildings, flatInfo, COAST, TOWNS, LOCALE } from './world.js';
+import { settingsHtml } from './timebar.js'; // Looks
 import { installCivic } from './civicui.js'; import { installFeed } from './feedui.js'; import { installCalls, html as callsHtml } from './callsui.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const body = $('#body'), sheet = $('#sheet'), P = v => Math.round(v) + '%', dot = m => `<i class="dot" style="background:${T.moodCol(m)}"></i>`;
@@ -84,3 +85,4 @@ export class UI {
 }
 export const ACTS = {}; // extra button actions from other files: ACTS.name = (ui, value, element) => ...
 installCivic(UI); installFeed(UI, ACTS); installCalls(UI, ACTS);
+{ const menu = UI.prototype.v_menu; UI.prototype.v_menu = function () { const put = this.put; this.put = h => put.call(this, h + settingsHtml()); menu.call(this); delete this.put; }; } // Looks: miniature look and sound rows
