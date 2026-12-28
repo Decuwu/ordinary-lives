@@ -59,6 +59,7 @@ export function ground(N) {
 }
 // wall tiles: 4x4 different windows per style. Window glass sits at u .24-.76, v .22-.8 and is lit by the shader.
 export function walls(kind) {
+  if (LOOK.walls?.[kind]) return tex(LOOK.walls[kind](mulberry(kind.length * 31)), { an: 8 }); // a town's own wall texture
   const T = 128, [c, g] = cv(T * 4), r = mulberry(kind.length * 31), S = { panel: ['#a39c98', '#8d8683'], brick: ['#96604c', '#7d4d3e'], plaster: ['#b3a892', '#9a8f7c'], terrace: ['#dcd6ca', '#c5bfb3'] }[kind];
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
     const x = i * T, y = j * T, d = (n, f) => { for (let q = 0; q < n; q++) { g.save(); g.beginPath(); g.rect(x, y, T, T); g.clip(); f(); g.restore(); } }; g.fillStyle = S[0]; g.fillRect(x, y, T, T);

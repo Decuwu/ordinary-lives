@@ -21,11 +21,13 @@ function add(b) {
   places[b.id] = { id: b.id, name: b.name, kind: b.type, x: b.x, z: b.z, w: b.w, d: b.d, b: b.idx, doors: [] };
   return b;
 }
-function slab(id, name, x, z, floors, axis) {
-  const L = 32 * BAY, D = 12;
+function slab(id, name, x, z, floors, axis, size) { // size = { len, depth, tex }: another shape, still 16 flats a floor, 8 to a long side
+  const L = size?.len || 32 * BAY, D = size?.depth || 12;
   const b = add({ id, name, type: 'flats', x, z, w: axis === 'x' ? L : D, d: axis === 'x' ? D : L, floors, axis, flatBase, flats: floors * 16, tex: 'panel' });
   flatBase += b.flats;
-  b.doorPts = [-31.2, -10.4, 10.4, 31.2].map(o => axis === 'x' ? { x: x + o, z: z + 6.4, lane: 'z' } : { x: x + 6.4, z: z + o, lane: 'x' });
+  if (size) { b.len = L; b.tex = size.tex || b.tex; } // len: wallGeo gives the long sides 32 window columns
+  const off = D / 2 + .4;
+  b.doorPts = [-.375, -.125, .125, .375].map(f => f * L).map(o => axis === 'x' ? { x: x + o, z: z + off, lane: 'z' } : { x: x + off, z: z + o, lane: 'x' });
   return b;
 }
 const roadEnd = COAST ? 57 : HALF;
