@@ -5,7 +5,9 @@ import { DISTRICTS, LOCAL, strike } from './country.js';
 import { remember, ageOf, name } from './people.js';
 import * as Sim from './sim.js';
 import * as Sea from './tsunami.js';
+import * as Svc from './services.js';
 import { LOCALE, COAST } from './world.js';
+const STAFF = ['police', 'brigade', 'hospital', 'barracks'];
 export const isSea = D => D?.type === 'tsunami', KIND = D => isSea(D) ? 'wave' : 'meteor';
 export const SIZES = [{ n: 'Fireball', r: 16, d: 'Shatters a building or two', c: .00002, s: .01 }, { n: 'City-breaker', r: 48, d: 'Flattens a few blocks', c: .004, s: .12 }, { n: 'Catastrophe', r: 105, d: 'Ruins the district and shakes the country', c: .16, s: .6 }];
 
@@ -23,13 +25,21 @@ function launchSea(S, size) {
   Sim.news(S, `Civil defence warning: a tsunami will reach ${LOCALE.name} in about ${D.lead > 90 ? Math.round(D.lead / 60 * 2) / 2 + ' hours' : D.lead + ' minutes'}. Get inland or get high.`, 'disaster', null, 2);
   for (const p of S.people) if (p.alive && p.d === LOCAL) { const w = p.act === 'sleep' ? .15 : p.act === 'tv' || p.act === 'home' ? .75 : .45; if (chance(w * clamp(def / 80, .3, 1.15))) { p.news.dis = 1; react(S, p); } } D.nextTell = S.t + 10; return true;
 }
-function seaResponse(S, p, trust) { const D = S.dis, a = ageOf(p, S.day); p.brave = trust + range(-.14, .14) < .5; p.resp = p.brave ? 'ignore' : D.at - S.t > 45 && p.car >= 0 && a < 80 ? 'evac' : 'shelter'; remember(S, p, p.brave ? 'A big wave, they say. They said that last time.' : p.resp === 'evac' ? 'In the car. Uphill. Don’t stop for anything.' : Sea.homeSafe(D, p.flat) ? 'Up to the top floor with the bath full and the radio on.' : 'Leave it all. Get to the high floors.', p.brave ? -2 : -11); }
+function seaResponse(S, p, trust) { const D = S.dis, a = ageOf(p, S.day); p.brave = trust + range(-.14, .14) < .5; p.resp = p.brave ? 'ignore' : D.at - S.t > 45 && !STAFF.includes(p.job?.b) && p.car >= 0 && a < 80 ? 'evac' : 'shelter'; remember(S, p, p.brave ? 'A big wave, they say. They said that last time.' : p.resp === 'evac' ? 'In the car. Uphill. Don’t stop for anything.' : Sea.homeSafe(D, p.flat) ? 'Up to the top floor with the bath full and the radio on.' : 'Leave it all. Get to the high floors.', p.brave ? -2 : -11); }
 export function react(S, p) { // someone has just heard: do they believe it, run, hide or help?
   const D = S.dis, a = ageOf(p, S.day); if (!D || D.phase !== 'warning' || a < 14 || p.jail) return; const trust = (p.app ?? 50) / 100 * .4 + p.auth * .15 + (1 - p.tr.calm) * .4 + S.laws.defence / 400 + D.size * .12; if (isSea(D)) seaResponse(S, p, trust); else {
-  p.brave = trust < .34; p.resp = p.brave ? 'ignore' : (D.at - S.t > 100 && (p.car >= 0 || chance(.5 + D.size * .15)) && a < 78) ? 'evac' : 'shelter';
+  p.brave = trust < .34; p.resp = p.brave ? 'ignore' : (D.at - S.t > 100 && !STAFF.includes(p.job?.b) && (p.car >= 0 || chance(.5 + D.size * .15)) && a < 78) ? 'evac' : 'shelter';
   remember(S, p, p.brave ? 'They say a meteor is coming. They say a lot of things.' : p.resp === 'evac' ? 'We’re leaving. Now. Coats on.' : 'Get to the basement. Get everyone to the basement.', p.brave ? -2 : -10); }
   const kin = [p.partner, ...p.kids, ...p.par].map(i => S.byId.get(i)).filter(q => q && q.alive && q.d === LOCAL && q.flat === p.flat); for (const q of kin) if (!q.news.dis || ageOf(q, S.day) < 14) { q.news.dis = 1; q.resp = p.resp; q.brave = p.brave; if (p.resp !== 'ignore') Sim.replan(S, q); }
   if (p.resp !== 'ignore') Sim.replan(S, p);
+}
+// how hard the services can work after a disaster: 1 at normal funding, 0 with nothing paid for
+export const effort = S => .6 * S.laws.defence / 60 + .2 * S.laws.police / 100 + .2 * S.laws.health / 100;
+export function pullOut(S, p, crews = 0) { // somebody trapped is got out, by neighbours or by a crew
+  const D = S.dis, h = (S.t - p.trapped) / 60, hours = Math.max(1, Math.round(h)); p.trapped = 0; D.saved++; p.hurt = clamp(p.hurt + (crews ? 4 : 10), 0, 90);
+  remember(S, p, isSea(D) ? `A boat came for me after ${hours} hours. ${crews ? 'Orange jackets, and somebody saying my name.' : 'Somebody’s fishing boat, right down the high street.'}` : crews ? `A rescue crew dug me out after ${hours} hours. Daylight.` : `Hands pulled me out after ${hours} hours. Daylight.`, 24);
+  const q = Sim.present(S, p.at).find(q => q && q.act === 'dig' && !q.duty); if (q) { remember(S, q, `We got ${p.fn} out alive.`, 20, p.id); if (!q.rel[p.id]) { q.rel[p.id] = { k: 'friend', a: 55, how: isSea(D) ? 'pulled from the water' : 'pulled from the rubble', d: S.day }; p.rel[q.id] = { k: 'friend', a: 85, how: 'saved my life', d: S.day }; } }
+  Sim.news(S, `${name(p)} was pulled alive from ${places[p.at]?.name || 'the rubble'} after ${hours} hours.`, 'disaster', p.id, D.saved < 4 ? 1 : 0); Sim.replan(S, p);
 }
 export function plan(S, p, day, add, H) {
   const D = S.dis, m = S.t - day * DAY, a = ageOf(p, S.day); if (p.d !== LOCAL) return false;
@@ -52,7 +62,7 @@ export function plan(S, p, day, add, H) {
 }
 function impact(S) {
   const D = S.dis, o = [0, 0, 0]; D.phase = 'impact'; D.until = S.t + 45; D.boom = S.t; D.rubble = []; S.scars.push({ x: D.x, z: D.z, r: D.r * .42, t: S.t });
-  const def = S.laws.defence / 100, dist = (x, z) => Math.hypot(x - D.x, z - D.z); let homeless = 0;
+  Svc.strikes(S); const def = S.laws.defence / 100, dist = (x, z) => Math.hypot(x - D.x, z - D.z); let homeless = 0;
   buildings.forEach((b, i) => { const dx = Math.max(0, Math.abs(b.x - D.x) - b.w / 2), dz = Math.max(0, Math.abs(b.z - D.z) - b.d / 2), q = Math.hypot(dx, dz) / D.r; const dmg = q < .75 ? 100 : q < 2 ? (2 - q) * 62 * (.7 + Math.random() * .5) : q < 4 ? 8 : 0; if (dmg > 5) { const B = S.bld[i]; B.hp = clamp(B.hp - dmg, 0, 100); if (B.hp < 40) { D.rubble.push(b.id); B.fire = 1; } } });
   let dead = [], trapped = 0;
   for (const p of S.people) {
@@ -75,11 +85,11 @@ function impact(S) {
 }
 export function tick(S) {
   const D = S.dis; if (isSea(D) && D.phase === 'warning') Sea.lookOut(S); if (isSea(D) && D.phase === 'impact') Sea.flow(S);
-  if (D.phase === 'warning') { if (D.lead && S.t >= D.nextTell && S.t < D.at) { D.nextTell = S.t + 20; for (const p of S.people) if (p.alive && p.d === LOCAL && !p.news.dis && chance(.1 * clamp(S.laws.defence / 80, .3, 1.6))) { p.news.dis = 1; react(S, p); } } if (S.t >= D.at - 1e-6) { if (isSea(D)) { Sea.start(S); Sea.flow(S); } else impact(S); } return; }
-  if (D.phase === 'impact' && S.t > D.until) { D.phase = 'after'; D.nextH = S.t; for (const p of S.people) if (p.alive && p.d === LOCAL && p.at !== 'away') Sim.replan(S, p); }
+  if (D.phase === 'warning') { if (D.lead && S.t >= D.nextTell && S.t < D.at) { D.nextTell = S.t + 20; for (const p of S.people) if (p.alive && p.d === LOCAL && !p.news.dis && chance(.1 * clamp(S.laws.defence / 80, .3, 1.6))) { p.news.dis = 1; react(S, p); } } if (S.t >= D.at - 1e-6) { if (isSea(D)) { Svc.strikes(S); Sea.start(S); Sea.flow(S); } else impact(S); } return; }
+  if (D.phase === 'impact' && S.t > D.until) { D.phase = 'after'; D.nextH = S.t; for (const p of S.people) if (p.alive && p.d === LOCAL && p.at !== 'away') Sim.replan(S, p); Svc.aftermath(S); }
   if (D.phase === 'after' && S.t >= D.nextH) {
     D.nextH = S.t + 60; const def = .4 + S.laws.defence / 80, days = (S.t - D.at) / DAY, rich = clamp(1.2 - S.country.debt / 300, .3, 1.2);
-    for (const p of S.people) if (p.alive && p.trapped) { const diggers = Sim.present(S, p.at).filter(q => q && (q.act === 'dig' || q.act === 'search')).length, h = (S.t - p.trapped) / 60; if (chance(clamp(.006 * def + diggers * .009, 0, .5))) { p.trapped = 0; D.saved++; p.hurt = clamp(p.hurt + 10, 0, 90); remember(S, p, isSea(D) ? `A boat came for me after ${Math.max(1, Math.round(h))} hours. Somebody’s fishing boat, right down the high street.` : `Hands pulled me out after ${Math.max(1, Math.round(h))} hours. Daylight.`, 24); const q = Sim.present(S, p.at).find(q => q && q.act === 'dig'); if (q) { remember(S, q, `We got ${p.fn} out alive.`, 20, p.id); if (!q.rel[p.id]) { q.rel[p.id] = { k: 'friend', a: 55, how: isSea(D) ? 'pulled from the water' : 'pulled from the rubble', d: S.day }; p.rel[q.id] = { k: 'friend', a: 85, how: 'saved my life', d: S.day }; } } Sim.news(S, `${name(p)} was pulled alive from ${places[p.at]?.name || 'the rubble'} after ${Math.max(1, Math.round(h))} hours.`, 'disaster', p.id, D.saved < 4 ? 1 : 0); Sim.replan(S, p); } else if (h > 60 && chance(.03) || chance(p.hurt / 9000)) { D.dead++; Sim.die(S, p, isSea(D) ? 'waiting for a boat' : 'under the rubble'); } }
+    for (const p of S.people) if (p.alive && p.trapped) { const diggers = Sim.present(S, p.at).filter(q => q && !q.duty && (q.act === 'dig' || q.act === 'search')).length, h = (S.t - p.trapped) / 60; if (chance(clamp(.006 * def + diggers * .009, 0, .5))) pullOut(S, p); else if (h > 60 && chance(.03) || chance(p.hurt / 9000)) { D.dead++; Sim.die(S, p, isSea(D) ? 'waiting for a boat' : 'under the rubble'); } }
     for (const p of S.people) if (p.alive && p.act === 'loot' && chance(.05)) { remember(S, p, 'Took what we needed. Didn’t look at anyone.', -6); S.util.food = Math.max(0, S.util.food - .004); if (chance(.3)) Sim.news(S, `Looting reported at ${places[p.at]?.name || 'the shops'}.`, 'crime', p.id); }
     if (S.t % DAY > 700 && S.t % DAY < 761 && chance(.7)) { const g = S.people.filter(p => p.alive && p.d === LOCAL && p.at !== 'away' && ageOf(p, S.day) > 15), a = pick(g), b = pick(g); if (a && b && a !== b) { remember(S, a, `Shared my blanket with ${b.fn}.`, 8, b.id); remember(S, b, `${a.fn} gave me half of what they had.`, 14, a.id); } }
     S.util.grid = Math.min(1, S.util.grid + .0045 * def * rich); S.util.food = clamp(S.util.food + (days < 2 ? -.004 : .0055 * def * rich), 0, 1); if (D.dust) D.dust = Math.max(0, D.dust - .0016);
