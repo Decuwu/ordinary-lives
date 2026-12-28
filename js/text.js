@@ -1,6 +1,6 @@
 // What people think and say. Lines are chosen from what is really going on in their life.
 import { hash, minOf, money, hhmm, clamp } from './util.js';
-import { places, flatInfo, LOCALE } from './world.js';
+import { places, flatInfo, LOCALE, TOWN, buildings } from './world.js';
 import { ageOf, weight, name } from './people.js';
 import { LAWS, LAW, support, show } from './laws.js';
 import { DISTRICTS } from './country.js';
@@ -11,9 +11,15 @@ const MC = [[10, 213, 86, 106], [32, 232, 131, 90], [46, 240, 180, 105], [58, 22
 export const moodCol = m => { let i = 0; while (i < MC.length - 2 && MC[i + 1][0] < m) i++; const a = MC[i], b = MC[i + 1], t = clamp((m - a[0]) / (b[0] - a[0])); return `rgb(${[1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',')})`; };
 const ACT = { sleep: 'Asleep', home: 'At home', tv: 'Watching television', cook: 'Cooking', eat: 'Having a meal', work: 'Working', school: 'In class', shop: 'Shopping', pub: 'At the pub', cafe: 'In the cafe', cinema: 'Watching a film', park: LOCALE.parkAct, football: 'Playing football', play: 'Playing outside', visit: 'Visiting', study: 'Studying', clinic: 'Being treated', protest: 'Protesting', hobby: 'Busy with', jobhunt: 'Looking for work', jail: 'In prison', babysit: 'Looking after the little ones', shelter: 'Sheltering', evac: 'Evacuated', dig: 'Digging through rubble', search: 'Searching for', queue: 'Queueing for food', scavenge: 'Scavenging', tend: 'Caring for the injured', trapped: 'Trapped under rubble', camp: 'In the emergency camp', loot: 'Looting', wake: 'Getting ready', rebuild: 'Clearing and rebuilding' };
 ACT.vote = 'Voting';
-export const placeName = (S, p, at) => !at ? '' : at === 'away' ? 'outside the district' : at === 'far' ? 'home' : at === 'prison' ? 'prison' : at[0] === 'f' && /\d/.test(at[1]) ? (+at.slice(1) === p.flat ? 'home' : flatInfo(+at.slice(1)).label) : places[at] ? places[at].name : '';
+Object.assign(ACT, { // life out of doors, hospital, the law and the services
+  stroll: 'Out for a stroll', dog: 'Walking the dog', run: 'Out for a run', smoke: 'Out for a smoke', natter: 'Chatting outside', playout: 'Playing out in the street',
+  ward: 'In hospital', custody: 'In police custody', trial: 'On trial', duty: 'On duty', remand: 'Held on remand', visiting: 'Visiting' });
+const ROUNDS = ['stroll', 'dog', 'run', 'smoke', 'natter', 'playout']; // done on the spot, so the walk there is named after the thing itself
+const doorName = (p, n) => { const pl = Object.values(places).find(q => q.doors.includes(n)); if (!pl) return 'outside'; const own = p.flat >= 0 && flatInfo(p.flat).b === buildings[pl.b]; return own ? 'the front door' : 'outside ' + pl.name; };
+export const placeName = (S, p, at) => !at ? '' : at === 'street' ? 'the streets' : at.startsWith('d:') ? doorName(p, +at.slice(2)) : at === 'ward' ? places.hospital.name : at === 'custody' ? places.police.name : at === 'away' ? 'outside the district' : at === 'far' ? 'home' : at === 'prison' ? 'prison' : at[0] === 'f' && /\d/.test(at[1]) ? (+at.slice(1) === p.flat ? 'home' : flatInfo(+at.slice(1)).label) : places[at] ? places[at].name : '';
 export function doing(S, p) {
   if (!p.alive) return 'Died ' + (p.died || '');
+  if (p.leg && ROUNDS.includes(p.goal?.act)) return ACT[p.goal.act];
   if (p.leg) { const to = p.goal, n = placeName(S, p, to.place); if (p.leg.k === 'wait') return 'Waiting for the bus'; return (S.dis && S.dis.phase === 'impact' ? 'Running' : p.leg.k === 'drive' ? 'Driving' : 'Walking') + (n === 'home' ? ' home' : n === 'outside the district' ? to.act === 'evac' ? ' out of the district' : ' to work' : ' to ' + n); }
   if (p.act === 'trapped' && S.dis?.type === 'tsunami') return 'Stranded, waiting for a boat'; if (p.act === 'hobby') return 'Busy with ' + p.hob[0]; if (p.act === 'search') return 'Searching for ' + (S.byId.get(p.seek)?.fn || 'family'); if (p.act === 'work' && p.job) return `Working at ${p.job.emp}`; if (p.act === 'home') return p.need.energy < 30 ? 'Resting at home' : 'At home'; if (p.act === 'visit') return 'Visiting ' + placeName(S, p, p.at); return ACT[p.act] || 'At home';
 }
@@ -46,6 +52,7 @@ export function thought(S, p) {
   const W = S.weather, m = minOf(S.t); if (p.leg || places[p.at]?.out) { if (W.k === 'rain') add(2, 'My socks are wet.', 'It’s only water.'); if (W.k === 'snow') add(2.4, kid(a) ? 'Snow! Snow! Snow!' : 'It’s pretty until you have to walk in it.', 'The whole estate has gone quiet.'); if (W.temp > 24) add(1.5, 'Too hot for concrete.'); if (!L.lamps && (m > 1200 || m < 360)) add(3, 'I can’t see my own feet out here.'); if (m > 1000 && m < 1180) add(1.4, 'Look at that light on the windows.'); if (p.act === 'work') add(1, 'Nearly there.'); }
   add(1.2, p.tr.curious > .6 ? 'Who lives behind all those windows?' : 'Did I leave the iron on?', p.tr.calm < .35 ? 'Something is going to go wrong today. I can feel it.' : 'Today is an all right sort of day.', `I should spend more time on ${p.hob[0]}.`, kid(a) ? 'If I step on the cracks I lose.' : 'What’s for tea?', p.tr.out > .65 ? 'I wonder who’s about.' : 'Lovely and quiet.', p.mood > 72 ? 'Life is good, isn’t it?' : p.mood < 35 ? 'What is the point of any of it?' : 'Mustn’t grumble.');
   more(S, p, a, add);
+  outAndAbout(S, p, a, add);
   c.forEach(x => x[0] *= .6 + h(x[1][0].length) * .8); const tot = c.reduce((s, x) => s + x[0] * x[0], 0); let r = h(1) * tot; for (const x of c) { r -= x[0] * x[0]; if (r <= 0) return x[1][Math.floor(h(8) * x[1].length)]; } return c[0][1][0];
 }
 export function traits(p) { const t = p.tr, o = []; const v = [[t.out, 'outgoing', 'shy'], [t.kind, 'kind', 'cold'], [t.calm, 'calm', 'anxious'], [t.disc, 'disciplined', 'impulsive'], [t.curious, 'curious', 'set in their ways']]; v.sort((a, b) => Math.abs(b[0] - .5) - Math.abs(a[0] - .5)); for (const x of v.slice(0, 3)) o.push(x[0] > .5 ? x[1] : x[2]); return o; }
@@ -123,4 +130,31 @@ function more(S, p, a, add) {
       if (P.prop) add(1.6, `${g.n} want to change ${LAW[P.prop.id].name.toLowerCase()}. Will it actually happen?`);
     } else if (P.next - S.day < 20) add(1, 'Election soon. I should probably find out what any of them are for.');
   }
+}
+
+// ---- what goes through your head outside, in a ward or a cell, and in the town you live in
+const OUT = {
+  stroll: ['Just round the block. Maybe twice.', 'Fresh air. It was free last time I checked.', 'Every window has the telly on.'],
+  dog: ['That’s the same lamp post. Every single day.', 'Who is walking who here?', 'Come on. It’s only a crisp packet.'],
+  run: ['One more lamp post, then I’ll stop. Liar.', 'My lungs would like a word.', 'Look at me. Running. Voluntarily.'],
+  smoke: ['I really am giving these up.', 'Five minutes where nobody wants anything.', 'Cold out. Worth it.'],
+  natter: ['I only came out to put the bins round.', 'Twenty minutes on the step and we haven’t said goodbye once.', 'You’ll never guess who’s moved in.'],
+  playout: ['Car! Everyone off the road!', 'Five more minutes, I’m counting slowly.', 'That was never out. NEVER.'],
+  ward: ['The lights never fully go off in here.', 'A nurse remembered my name. Silly how much that helps.', 'When can I go home?'],
+  custody: ['They’ve had my belt and my laces.', 'The clock in here is definitely slow.', 'I should have just walked away.'],
+  trial: ['Stand up straight. Look at the judge. Breathe.', 'They say my name like it’s somebody else’s.'],
+  duty: ['Radio’s quiet. I don’t trust it.', 'You never know what the next call is.', 'Boots on, head clear.'],
+};
+const TOWN_LINES = {
+  0: ['Steelworks has been humming since before I was born.', 'You can see my window from the bus stop. I checked.'],
+  1: ['The dome catches the light and I still stop to look.', 'Another motorcade. I only wanted to cross the road.', 'Ministers walk past my door and not one says good morning.', 'The river smells of rain and old coins today.'],
+  3: ['Gulls. Always the gulls.', 'You can set your watch by the ferry. A slow watch.'],
+  5: ['Washing out, then the works let off. Grey again.', 'The shunting wakes me up less than the silence would.', 'Half the street works where I work.', 'You can tell the time by which chimney’s going.'],
+  6: ['I came here for the sea air. Forty years ago.', 'The big wheel’s turning. Summer isn’t quite over.', 'A gull has had my chips. The whole portion.', 'Nobody hurries on the promenade. It’s a rule.'],
+  9: ['That tower has more glass than I’ve had hot dinners.', 'Everyone here walks as if they’re late.', 'The monorail goes past my eye line. I wave. Nobody waves.', 'A coffee costs what my gran earned in a morning.'],
+};
+function outAndAbout(S, p, a, add) {
+  if (a < 7 || p.act === 'sleep' || S.dis) return;
+  if (OUT[p.act]) add(5, ...OUT[p.act]);
+  if (TOWN_LINES[TOWN]) add(1.2, ...TOWN_LINES[TOWN]);
 }

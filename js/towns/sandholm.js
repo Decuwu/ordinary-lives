@@ -7,7 +7,8 @@ for (const x of [-145, -100]) lamps.push([x, -88, 0, -1], [x, 16, 0, -1], [x, 46
 for (const x of [80, 120, 152]) lamps.push([x, -17, 0, -1], [x, 41.5, 0, -1], [x, -134, 0, -1]);
 export default {
   id: 6, name: 'Sandholm', walls: ['terrace', 'plaster', 'brick'], coast: { beach: 215 }, // sand the whole way along
-  locale: { kiss: 'behind the beach huts', hurt: 'Got hurt at the rock factory.', parkAct: 'Taking the air in the Marine Gardens', camp: 'square', cam: [34, 44] },
+  locale: { memories: [['Won a stuffed seal on the pier.', 11], ['Learnt to swim off the steps by the beach huts.', 13], ['Danced at the bandstand until the lamps came on.', 14], ['The winter storm took the end off the pier.', -9]],
+    kiss: 'behind the beach huts', hurt: 'Got hurt at the rock factory.', parkAct: 'Taking the air in the Marine Gardens', camp: 'square', cam: [34, 44] },
   works: { shift: -1, jobs: [['Confectioner', 13, 22], ['Ride operator', 12.5, 14], ['Deckchair attendant', 12, 8], ['Chalet cleaner', 12, 14], ['Care assistant', 13, 18], ['Attractions manager', 34, 2]] },
   layout(w) {
     const { slab, biz, outd, court, drive, HALF } = w, E = HALF - 6;

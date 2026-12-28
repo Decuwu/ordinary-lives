@@ -87,6 +87,7 @@ function history(S, p, a) {
   if (a > 12 && chance(.6)) add(range(2, a - 5), pick([['Learnt to swim in the sea at Sandholm.', 14], ['Broke my arm falling off the garages.', -10], ['Our cat went missing and never came back.', -14], ['Won a prize for a drawing of the steelworks.', 13], ['The winter the river froze and everyone skated.', 18], ['Dad taught me how to fix a bike.', 16], ['Got lost in the market and a stranger helped me.', 9]])[0], 13);
   if (a > 22) add(a - range(18, 21), pick(['Left home with two bags and no plan.', 'Got my first proper wage packet.', 'Failed my driving test in the snow.', 'Moved to a new district where I knew nobody.', 'Danced until the buses started again.']), range(6, 16));
   if (a > 35 && chance(.7)) add(range(1, a - 30), pick(['Lost a job I had given ten years to.', 'Stood on the pier at Sandholm and felt properly happy.', 'Paid off everything I owed.', 'My oldest friend stopped calling.', 'Finally finished the kitchen shelves.', 'Drove all night through Highfell to see the sunrise.']), range(-14, 18));
+  if (a > 8 && DEF.locale?.memories && chance(.7)) add(range(1, a - 6), ...pick(DEF.locale.memories)); // something that could only have happened in this town
   if (a > 62) add(range(1, 4), pick(['My leaving do. They gave me a clock.', 'Watched the old cinema reopen.', 'Buried my brother in the rain.', 'Held the first grandchild in the family.']), range(-10, 20));
 }
 export function household(S, flat, d = LOCAL, group = -1) { // creates a whole household; group: country group the first person should match

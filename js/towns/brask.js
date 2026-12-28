@@ -6,7 +6,8 @@ for (let x = -156; x < 172; x += 30) if (Math.abs(Math.abs(x) - 57) > 9) lamps.p
 for (let x = 72; x < 170; x += 22) lamps.push([x, -96.6, 0, 1], [x, -9, 0, -1], [x, 37, 0, -1], [x, 101, 0, -1]);
 export default {
   id: 5, name: 'Brask', walls: ['brick', 'plaster', 'panel'],
-  locale: { kiss: 'by the canal lock', hurt: 'Caught a hand in the press at the works.', parkAct: 'Walking round the Rec', camp: 'square', cam: [8, -8] },
+  locale: { memories: [['The works siren went for an accident and everyone stopped breathing.', -12], ['Fished the canal all day and caught a boot.', 9], ['Grew one enormous marrow on the allotment.', 12], ['My first pay packet from the Engine Works.', 11]],
+    kiss: 'by the canal lock', hurt: 'Caught a hand in the press at the works.', parkAct: 'Walking round the Rec', camp: 'square', cam: [8, -8] },
   // a late shift: the works start mid afternoon and the windows burn until midnight
   works: { shift: 5, jobs: [['Assembly worker', 14, 30], ['Machinist', 17, 20], ['Shunter', 15, 8], ['Crane operator', 18, 6], ['Night foreman', 23, 6], ['Works manager', 38, 1]] },
   layout(w) {

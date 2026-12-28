@@ -6,7 +6,8 @@ for (const x of [-145, -115, -85]) lamps.push([x, -37, 0, -1], [x, 38, 0, -1], [
 for (const x of [76, 96, 116, 136, 158]) lamps.push([x, -90, 0, -1], [x, -0.5, 0, 1], [x, 37, 0, -1], [x, 108, 0, -1]);
 export default {
   id: 9, name: 'Vell', walls: ['glass', 'bronze', 'stone', 'plaster'],
-  locale: { kiss: 'under the monorail', hurt: 'Fell on the Exchange stairs.', parkAct: 'Walking in Exchange Gardens', camp: 'park', cam: [2, -6] },
+  locale: { memories: [['Watched the whole Exchange floor go silent at once.', -11], ['Rode the monorail end to end for no reason.', 9], ['Got my first pass for one of the towers. I polished it.', 10], ['Lost a month’s wages on a sure thing.', -13]],
+    kiss: 'under the monorail', hurt: 'Fell on the Exchange stairs.', parkAct: 'Walking in Exchange Gardens', camp: 'park', cam: [2, -6] },
   works: { shift: -1.5, jobs: [['Trader', 32, 16], ['Analyst', 29, 18], ['Settlements clerk', 15, 16], ['Security guard', 13, 10], ['Concierge', 13.5, 6], ['Managing partner', 64, 3]] },
   layout(w) {
     const { slab, biz, outd, court, drive, HALF } = w, E = HALF - 6;

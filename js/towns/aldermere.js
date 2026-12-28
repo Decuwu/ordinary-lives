@@ -7,7 +7,8 @@ for (const x of [-145, -105, -80]) lamps.push([x, -135, 0, -1], [x, -95, 0, -1])
 for (const x of [84, 110, 135, 158]) lamps.push([x, -9, 0, -1], [x, 37, 0, -1], [x, -95, 0, -1], [x, 90, 0, -1]);
 export default {
   id: 1, name: 'Aldermere', walls: ['stone', 'plaster', 'brick'],
-  locale: { kiss: 'under the lamps by the river', hurt: 'Got hurt in the government print works.', parkAct: 'Strolling in the gardens', camp: 'square', cam: [4, -4] },
+  locale: { memories: [['Saw the lights on in Parliament at four in the morning.', 8], ['Got soaked waiting to see the state procession.', 6], ['Was moved off the steps of Parliament by a very polite officer.', -5], ['Skimmed stones off the embankment with my dad.', 12]],
+    kiss: 'under the lamps by the river', hurt: 'Got hurt in the government print works.', parkAct: 'Strolling in the gardens', camp: 'square', cam: [4, -4] },
   works: { shift: -1, jobs: [['Printer', 17, 20], ['Stonemason', 19, 12], ['Records clerk', 14, 22], ['Driver to ministers', 16, 6], ['Press officer', 27, 8], ['Permanent secretary', 58, 2]] },
   layout(w) {
     const { slab, biz, outd, court, drive, HALF } = w, E = HALF - 6;
