@@ -13,7 +13,9 @@
 import { TOWN } from '../world.js';
 import aldermere from './aldermere.look.js';
 import sandholm from './sandholm.look.js';
+import brask from './brask.look.js';
 const LOOKS = {};
+LOOKS[5] = brask;
 LOOKS[6] = sandholm;
 LOOKS[1] = aldermere;
 export const LOOK = LOOKS[TOWN] || {};
