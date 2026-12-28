@@ -7,6 +7,7 @@ import { LOCAL } from './country.js';
 import { remember, ageOf, name } from './people.js';
 import * as Sim from './sim.js';
 import * as Svc from './services.js';
+import * as Life from './life.js';
 
 const store = S => S.jus ||= { cases: [], stats: { arrests: 0, released: 0, guilty: 0, cleared: 0, jailed: 0, dropped: 0 } };
 const get = (S, p) => S.jus?.cases.find(c => c.p === p.id);
@@ -15,6 +16,7 @@ const get = (S, p) => S.jus?.cases.find(c => c.p === p.id);
 export function crime(S, p, kind, victim) {
   const L = S.laws, calls = S.svc?.calls;
   if (calls && (calls.army || calls.curfew) && p.d === LOCAL && chance(.4)) return; // too many uniforms about to risk it
+  Life.wronged(S, p, kind, victim);
   S.crimes = (S.crimes || 0) + 1; if (Svc.onCrime(S, p, kind, victim)) return;
   // nobody to send, or too far away to see: settled quickly
   const caught = chance(clamp((kind === 'assault' ? .6 : .32) * (L.police / 100) + .04, 0, .95)) && Sim.isOpen(S, 'police');

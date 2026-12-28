@@ -22,7 +22,7 @@ export const sizeOf = (S, id) => S.firms?.[id]?.size ?? 1; // share of the usual
 export function spend(S, id, v) { const f = firms(S)[id]; if (f && !f.shut) f.rev += v; }
 export function wage(S, id, v) { const f = firms(S)[id]; if (f) f.cost += v; }
 export const trade = f => f.h > 80 ? 'Busy and hiring' : f.h > 55 ? 'Doing fine' : f.h > 32 ? 'Quiet lately' : f.h > 14 ? 'Struggling' : 'Close to shutting';
-const NORMAL = { shop: 57.7, pub: 22.3, cafe: 6.5, cinema: 5.6 }; // pounds a week for each adult in town, measured across all six towns under the starting laws
+const NORMAL = { shop: 57.7, pub: 19.4, cafe: 5.8, cinema: 5 }; // pounds a week for each adult in town, measured across all six towns under the starting laws
 const OWNER = { pub: 'landlord', cafe: 'owner', shop: 'manager', cinema: 'owner', works: 'owners', office: 'owners' };
 function firmsWeek(S) {
   const F = firms(S), C = S.country, L = S.laws; if (S.dis) { for (const id of FIRMS) F[id].rev = F[id].cost = 0; return; }
@@ -168,6 +168,13 @@ function spellDaily(S, A) {
 export function inherit(S, p) { // what somebody leaves behind goes to the people they leave behind
   const left = Math.round(p.money - 900); p.money = 0; if (left < 60) return; const live = i => { const q = S.byId.get(i); return q?.alive ? q : null; }, to = live(p.partner) ? [live(p.partner)] : p.kids.map(live).filter(Boolean); if (!to.length) return; const each = Math.round(left / to.length); for (const q of to) { q.money += each; if (each > 400 && ageOf(q, S.day) > 15) remember(S, q, `${p.fn} left me £${each.toLocaleString('en-GB')}. I would rather have them back.`, -3, p.id); }
 }
+
+// ---- crime ripples: victims harden, neighbours hear, shops lose stock, and people think twice about going out after dark
+export function wronged(S, p, kind, v) {
+  if (v?.alive) { v.auth = clamp(v.auth + .07, -1, 1); v.wary = S.day + 40; if (v.flat >= 0) for (const q of S.people) if (q.alive && q !== v && q.d === LOCAL && q.flat >= 0 && q.flat >> 4 === v.flat >> 4 && ageOf(q, S.day) > 15) { q.wary = S.day + 14; if (chance(.4)) remember(S, q, `${v.fn} downstairs was ${kind === 'burglary' ? 'burgled' : 'attacked'}. I checked my own lock twice.`, -4, v.id); } }
+  if (kind === 'shoplifting') spend(S, 'shop', -irange(20, 90)); else if (kind === 'vandalism') spend(S, pick(['pub', 'cafe', 'shop', 'cinema']), -irange(60, 200));
+}
+export const nerve = (S, p, dark) => dark ? clamp(1.3 - S.country.crime / 210 - (S.laws.lamps ? 0 : .18) - (p.wary > S.day ? .45 : 0), .15, 1.1) : 1; // how willing somebody is to go out at night
 
 // ---- moving away: when a town stops working for people, they go
 function leaving(S, A) {
