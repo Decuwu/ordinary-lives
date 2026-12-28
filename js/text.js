@@ -2,12 +2,15 @@
 import { hash, minOf, money, hhmm, clamp } from './util.js';
 import { places, flatInfo } from './world.js';
 import { ageOf, weight, name } from './people.js';
-import { LAWS, support, show } from './laws.js';
+import { LAWS, LAW, support, show } from './laws.js';
+import { DISTRICTS } from './country.js';
+import * as Pol from './politics.js'; import * as Sport from './sport.js';
 export const feat = (S, p) => { const a = ageOf(p, S.day), hrs = S.laws.workDays * S.laws.workHours; return { age: a, inc: p.job ? Math.max(p.job.wage, S.laws.minWage) * hrs : a >= S.laws.pension ? 230 : 100, work: !!p.job, retired: !p.job && a >= S.laws.pension, lean: p.lean, auth: p.auth, car: p.car >= 0, kids: p.kids.length > 0, gay: p.gay, scared: !!S.dis }; };
 export const moodWord = m => m > 82 ? 'Elated' : m > 70 ? 'Happy' : m > 58 ? 'Content' : m > 46 ? 'All right' : m > 34 ? 'Low' : m > 20 ? 'Miserable' : 'In despair';
 const MC = [[10, 213, 86, 106], [32, 232, 131, 90], [46, 240, 180, 105], [58, 220, 212, 134], [72, 143, 211, 160], [101, 118, 206, 170]];
 export const moodCol = m => { let i = 0; while (i < MC.length - 2 && MC[i + 1][0] < m) i++; const a = MC[i], b = MC[i + 1], t = clamp((m - a[0]) / (b[0] - a[0])); return `rgb(${[1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',')})`; };
 const ACT = { sleep: 'Asleep', home: 'At home', tv: 'Watching television', cook: 'Cooking', eat: 'Having a meal', work: 'Working', school: 'In class', shop: 'Shopping', pub: 'At the pub', cafe: 'In the cafe', cinema: 'Watching a film', park: 'Walking in the park', football: 'Playing football', play: 'Playing outside', visit: 'Visiting', study: 'Studying', clinic: 'Being treated', protest: 'Protesting', hobby: 'Busy with', jobhunt: 'Looking for work', jail: 'In prison', babysit: 'Looking after the little ones', shelter: 'Sheltering', evac: 'Evacuated', dig: 'Digging through rubble', search: 'Searching for', queue: 'Queueing for food', scavenge: 'Scavenging', tend: 'Caring for the injured', trapped: 'Trapped under rubble', camp: 'In the emergency camp', loot: 'Looting', wake: 'Getting ready', rebuild: 'Clearing and rebuilding' };
+ACT.vote = 'Voting';
 export const placeName = (S, p, at) => !at ? '' : at === 'away' ? 'outside the district' : at === 'far' ? 'home' : at === 'prison' ? 'prison' : at[0] === 'f' && /\d/.test(at[1]) ? (+at.slice(1) === p.flat ? 'home' : flatInfo(+at.slice(1)).label) : places[at] ? places[at].name : '';
 export function doing(S, p) {
   if (!p.alive) return 'Died ' + (p.died || '');
@@ -41,6 +44,7 @@ export function thought(S, p) {
   if (a > 14) for (const l of LAWS) if (L[l.id] !== l.def) { const s = support(l.id, f, L[l.id]); if (Math.abs(s) > .22 && h(l.id.length * 7 + l.id.charCodeAt(0)) > .55) add(Math.abs(s) * 3, `${l.name}: ${show(l, L[l.id]).toLowerCase()}. ${s > 0 ? ['About time.', 'Someone up there is listening.', 'I’d vote for that twice.'][Math.floor(h(3) * 3)] : ['Who thought that was a good idea?', 'They’ve never had to live like us.', 'I’ll be at the next protest, I swear.'][Math.floor(h(3) * 3)]}`); }
   const W = S.weather, m = minOf(S.t); if (p.leg || places[p.at]?.out) { if (W.k === 'rain') add(2, 'My socks are wet.', 'It’s only water.'); if (W.k === 'snow') add(2.4, kid(a) ? 'Snow! Snow! Snow!' : 'It’s pretty until you have to walk in it.', 'The whole estate has gone quiet.'); if (W.temp > 24) add(1.5, 'Too hot for concrete.'); if (!L.lamps && (m > 1200 || m < 360)) add(3, 'I can’t see my own feet out here.'); if (m > 1000 && m < 1180) add(1.4, 'Look at that light on the windows.'); if (p.act === 'work') add(1, 'Nearly there.'); }
   add(1.2, p.tr.curious > .6 ? 'Who lives behind all those windows?' : 'Did I leave the iron on?', p.tr.calm < .35 ? 'Something is going to go wrong today. I can feel it.' : 'Today is an all right sort of day.', `I should spend more time on ${p.hob[0]}.`, kid(a) ? 'If I step on the cracks I lose.' : 'What’s for tea?', p.tr.out > .65 ? 'I wonder who’s about.' : 'Lovely and quiet.', p.mood > 72 ? 'Life is good, isn’t it?' : p.mood < 35 ? 'What is the point of any of it?' : 'Mustn’t grumble.');
+  more(S, p, a, add);
   c.forEach(x => x[0] *= .6 + h(x[1][0].length) * .8); const tot = c.reduce((s, x) => s + x[0] * x[0], 0); let r = h(1) * tot; for (const x of c) { r -= x[0] * x[0]; if (r <= 0) return x[1][Math.floor(h(8) * x[1].length)]; } return c[0][1][0];
 }
 export function traits(p) { const t = p.tr, o = []; const v = [[t.out, 'outgoing', 'shy'], [t.kind, 'kind', 'cold'], [t.calm, 'calm', 'anxious'], [t.disc, 'disciplined', 'impulsive'], [t.curious, 'curious', 'set in their ways']]; v.sort((a, b) => Math.abs(b[0] - .5) - Math.abs(a[0] - .5)); for (const x of v.slice(0, 3)) o.push(x[0] > .5 ? x[1] : x[2]); return o; }
@@ -50,3 +54,72 @@ export function relWord(S, p, q, r) {
 }
 export function opinion(S, p, q, r) { const m = [...p.mem].reverse().find(e => e.who === q.id); if (m) return m.s; return r.a > 70 ? 'Would do anything for them.' : r.a > 45 ? 'Good company. Trusts them.' : r.a > 15 ? 'Gets on with them well enough.' : r.a > -15 ? 'Hasn’t made up their mind.' : r.a > -45 ? 'Finds them hard work.' : 'Can’t stand them.'; }
 export function lawViews(S, p) { const f = feat(S, p); return LAWS.map(l => ({ l, s: support(l.id, f, S.laws[l.id]) })).filter(x => S.laws[x.l.id] !== x.l.def && Math.abs(x.s) > .12).sort((a, b) => Math.abs(b.s) - Math.abs(a.s)).slice(0, 5); }
+
+// ---- thoughts about politics, football and the rest of a life. All of them hang on something that is really so.
+function more(S, p, a, add) {
+  if (a < 7 || p.act === 'sleep' || S.dis) return;
+  const L = S.laws, W = S.weather, f = hash(p.id, Math.floor(S.t / 90)), club = Sport.clubOf(S, p), keen = p.hob.includes('football');
+  const hall = places.hall.name, pub = places.pub.name;
+  // their club
+  if (club >= 0) {
+    const us = Sport.clubName(club), l = Sport.last(S, club), n = Sport.next(S, club), t = Sport.table(S), pos = t.findIndex(c => c.club === club), w = keen ? 1.8 : .7;
+    if (l && l.f > l.a) add(w, `${l.f}-${l.a} against ${DISTRICTS[l.opp].n}. I keep replaying it.`, `Winning suits us. I could get used to it.`);
+    if (l && l.f < l.a) add(w, `How do you concede ${l.a} to ${DISTRICTS[l.opp].n}?`, `That ${DISTRICTS[l.opp].n} result is still sat on my chest.`);
+    if (n && n.day - S.day <= 2) add(w * 1.4, n.day === S.day ? `${DISTRICTS[n.opp].n} this afternoon. Lucky socks are on.` : `${DISTRICTS[n.opp].n} on Saturday. I’ve a bad feeling and a good feeling.`, `If we lose to ${DISTRICTS[n.opp].n} I’m taking up ${p.hob[0] === 'football' ? 'bowls' : p.hob[0]} full time.`);
+    if (t[pos].p > 3 && pos < 3) add(w, pos ? `${us} are ${pos + 1}${pos === 1 ? 'nd' : 'rd'}. Don’t say anything. Don’t jinx it.` : `Top of the table. I have screenshotted it in case.`);
+    if (t[pos].p > 3 && pos > 8) add(w, `${us}, ${pos + 1}th. Somebody has to hold everyone else up.`, `My dad supported them, so now I suffer. That’s how it works.`);
+  }
+  // money
+  if (a >= 18) {
+    if (p.money > 8000 && p.money <= 40000) add(.8, `There’s ${money(p.money)} in the account. I still check the price of beans.`, 'I could fix the boiler and not flinch. Luxury.');
+    if (p.money < 150 && p.kids.length) add(3, 'The kids need shoes. Shoes are a month from now.', 'I said I’d already eaten. It’s what you say.');
+    if (p.money < 150 && !p.job) add(2, 'I walked rather than pay the fare. It’s good for me, apparently.');
+    if (p.money >= 150 && p.money < 600 && p.job) add(.9, 'One broken washing machine from trouble.', 'Payday, then rent, then a very short party.');
+  }
+  // work
+  if (p.job) {
+    const J = p.job.title, here = p.act === 'work', q = { 'Baker': ['I smell of bread. People smile at me and don’t know why.', 'Up before the birds. The birds look surprised.'], 'Pharmacist': ['Told the same man not to take those with drink. He nodded. He will.'], 'Porter': ['Pushed a bed nine miles today, by my reckoning.'], 'Kitchen porter': ['My hands have been in water since morning. They belong to someone older.'], 'Registrar': ['Two births and a wedding before lunch. Somebody cried at each.'], 'Payroll clerk': ['If I get one decimal wrong, three hundred people find out on Friday.'], 'School librarian': ['A child returned a book with a crisp in it as a bookmark.'], 'Electrical fitter': ['Checked it was dead. Checked again. Still checked a third time.'], 'Refuse collector': ['You learn a street by what it throws away.'], 'Postal worker': ['That dog at number nine has been waiting all week for me.'], 'Window cleaner': ['From a ladder you see who hasn’t got up yet.'], 'Vet': ['A rabbit bit me and its owner apologised for it, formally.'] }[J];
+    if (q) add(here ? 2.5 : .8, ...q);
+    if (here && S.t / 1440 % 7 >= 5) add(1.2, 'Working the weekend. Everyone outside looks so pleased with themselves.');
+    if (S.day - p.job.since < 7) add(2, `Still new at ${p.job.emp}. I don’t know where the mugs live.`);
+    if (S.day - p.job.since > 250) add(.8, `I’ve been at ${p.job.emp} long enough to be asked where things are.`);
+  }
+  // family
+  const kids = p.kids.map(i => S.byId.get(i)).filter(k => k && k.alive), mum = p.par.map(i => S.byId.get(i)).find(q => q && q.alive);
+  if (kids.length) { const k = kids[Math.floor(f * kids.length)], ka = ageOf(k, S.day); if (ka < 4) add(1.8, `${k.fn} woke at four to tell me about a spoon.`, `${k.fn} is asleep. I should be. I’m just looking.`); else if (ka < 12) add(1.4, `${k.fn} asked what happens when you die, on the way to get milk.`, `Have I still got ${k.fn}’s permission slip? Where?`); else if (ka < 18) add(1.4, `${k.fn} said “fine”. That’s the whole report.`, `${k.fn} is taller than me and pretending not to enjoy it.`); else add(.8, `${k.fn} hasn’t rung. I’m not counting. It’s nine days.`); }
+  if (mum && a >= 18 && mum.flat !== p.flat) add(.8, `I owe ${mum.fn} a visit. And a casserole dish.`);
+  if (p.partner && kids.length && p.need.energy < 40) add(1.2, 'We’ve talked about nothing but bins and pick-up times all week.');
+  // hobbies
+  const H = { football: 'My left boot has given up. The right is thinking about it.', cooking: 'Too much cumin. Or not enough. There’s no third option.', reading: 'One more chapter is a lie I tell kindly.', gaming: 'Just need to get past that bit and then bed.', gardening: W.k === 'rain' ? 'Good. That saves me doing the pots.' : 'The tomatoes are sulking.', painting: 'Mixed the exact grey of the flats. Felt odd about it.', running: W.k === 'rain' || W.temp < 3 ? 'Running in this is a character flaw.' : 'My knees have opinions about yesterday.', chess: 'I should never have moved that bishop.', guitar: 'I can play the first half of nine songs.', fishing: 'Caught nothing for three hours. Marvellous.', photography: 'The light went while I was finding the lens cap.', baking: 'The middle sank. I’m calling it a pudding.', knitting: 'This scarf is now long enough for a horse.', cycling: L.cars && L.speed > 35 ? 'They pass so close I can read their receipts.' : 'Downhill all the way there. I forgot about back.', birdwatching: 'Saw something with a yellow bit. That narrows it to hundreds.', films: 'I want to have seen it, not sit through it again.' }[p.hob[0]];
+  if (H) add(1.1, H);
+  // weather
+  if (W.k === 'fog') add(1.2, 'Can’t see the end of the road. Could be anything there.');
+  if (W.k === 'rain') add(.7, 'The washing was nearly dry. Nearly.');
+  if (W.temp < 1) add(1, 'The cold gets in through the window frames and sits down.');
+  if (W.temp > 20 && W.k === 'clear') add(1.2, 'Everyone’s got their arms out. We aren’t used to it.');
+  // laws as they stand
+  if (a >= 16) {
+    if (L.workDays < 5 && p.job) add(1.6, `${L.workDays} days on. I’ve started noticing what day the bins go.`);
+    if (L.workDays > 5 && p.job) add(1.8, `${L.workDays} days a week. My own flat thinks I’m a visitor.`);
+    if (L.incomeTax > 40 && p.job) add(1.8, 'I read my payslip twice and it didn’t improve.');
+    if (L.minWage > 17 && p.job) add(1, 'The new rate’s in. So are new prices on everything.');
+    if (L.pension > 70 && a > 55) add(2, `${L.pension} before I can stop. My back would like a word.`);
+    if (L.curfew) add(1.4, 'Looked at the clock three times walking home. Grown adults.');
+    if (L.pubClose < 22 && a >= L.alcoholAge) add(1.2, `Last orders at ${pub} before the evening’s got its shoes off.`);
+    if (!L.cars) add(1, 'No cars. You can hear people’s keys.');
+    if (L.coal > 55) add(1.2, 'Wiped the sill and the cloth came up black.');
+    if (L.health < 70) add(1.4, 'Three weeks for an appointment. I’ll either be better or not.');
+    if (L.defence > 110) add(.7, 'They tested the siren again. My tea went everywhere.');
+  }
+  // politics
+  if (a >= (L.voteAge ?? 18)) {
+    const k = p.vote >= 0 ? p.vote : Pol.intention(S, p), q = Pol.PARTIES[k], P = Pol.ensure(S), g = Pol.PARTIES[P.gov];
+    if (q && Pol.campaign(S)) {
+      if (S.day === P.next) add(5, p.voted === P.next ? 'Voted. Now there’s nothing to do but mind.' : `Must get to ${hall} before it shuts.`, `${q.n}. I’m nearly sure. ${q.leader} had better mean it.`);
+      else add(3.5, `Another leaflet. ${Pol.PARTIES[(k + 1) % 4].leader} looks so sincere on it that it’s gone in the recycling.`, `I’m for ${q.n} this time. Don’t tell my family.`, `${q.leader} was on again. I shouted “yes” at a radio.`, 'They all want the same cross in different boxes.');
+    } else if (g) {
+      if (k === P.gov) add(1, `Say what you like, ${g.n} are trying.`, `I voted for ${g.n}. I’m keeping the receipt.`); else add(1, `${g.leader} on the news again. Muted it.`, `It’d be different under ${q.n}. Probably. Somewhat.`);
+      if (P.prop) add(1.6, `${g.n} want to change ${LAW[P.prop.id].name.toLowerCase()}. Will it actually happen?`);
+    } else if (P.next - S.day < 20) add(1, 'Election soon. I should probably find out what any of them are for.');
+  }
+}

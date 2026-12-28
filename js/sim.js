@@ -6,6 +6,7 @@ import { defaults, curfewStart, support, LAW, show } from './laws.js';
 import { newPerson, household, populate, giveJob, remember, bond, both, ageOf, name, SKILLS, EMPLOY, posts } from './people.js';
 import { feat } from './text.js';
 import * as Dis from './disaster.js';
+import * as Pol from './politics.js'; import * as Sport from './sport.js';
 
 const WALKV = 7; // metres per game minute
 export const isOpen = (S, id) => S.bld[places[id].b].hp > 40;
@@ -36,6 +37,7 @@ export function newGame() {
 }
 export function boot(S) { heap.length = 0; occ.clear(); }
 export function revive(S) { // after loading a save
+  Pol.upgrade(S);
   boot(S); S.byId = new Map(S.people.map(p => [p.id, p]));
   for (const p of S.people) if (p.alive) { if (p.at) enter(p, p.at); wakeAt(p, p.next || S.t); } return S;
 }
@@ -91,6 +93,7 @@ export function posOf(S, p, t, o) { // 0 = not visible, 1 walking, 2 driving, 3 
 const FX = { sleep: [11, -2.2, 0, 1], home: [-2, -3.5, 1.4, 4], wake: [-1, 8, 1, 0], tv: [-1.5, -3.5, .5, 9], cook: [-2, 30, 3, 4], eat: [-1, 45, 5, 4], work: [-6.5, -4.5, 2, -2.6], school: [-5, -4.5, 5, -1.5], shop: [-5, -3, 3, 1], pub: [-5, 4, 17, 17], cafe: [0, 24, 13, 9], cinema: [-2, 5, 6, 24], park: [-3, -5, 6, 12], football: [-12, -9, 13, 22], play: [-9, -8, 17, 26], visit: [-2, 7, 19, 12], study: [-5, -4, -1, -3], clinic: [2, 2, 1, -5], protest: [-5, -5, 13, 6], hobby: [-3, -4, 1, 17], jobhunt: [-4, -4, 1, -5], jail: [1, 3, -1, -4], babysit: [-4, -3, 6, 4], shelter: [2, -3.5, 6, -4], camp: [1, -3, 7, -3], evac: [1, 0, 5, -2], dig: [-9, -7, 8, -3], search: [-8, -6, 0, -8], queue: [-3, 14, 5, -3], scavenge: [-6, 10, 0, -3], tend: [-6, -4, 9, 0], trapped: [-3, -4, -7, -9], loot: [-4, 16, 0, 2], rebuild: [-8, -5, 9, 2] };
 const PRICE = { pub: 16, cafe: 7, cinema: 13 };
 function finishAct(S, p) { // apply the effects of whatever they were doing
+  Pol.voted(S, p);
   const h = Math.min(14, (S.t - p.since) / 60), n = p.need, f = FX[p.act] || FX.home; p.since = S.t; if (h <= 0) return; if ((p.act === 'work' || p.act === 'school') && h > 3) n.food = Math.min(100, n.food + 36);
   n.energy = clamp(n.energy + f[0] * h, 0, 100); n.food = clamp(n.food + f[1] * h, 0, 100); n.social = clamp(n.social + (f[2] - (1.1 + p.tr.out)) * h * .8, 0, 100); n.fun = clamp(n.fun + (f[3] - 1.7) * h * .8, 0, 100);
   if (p.act === 'home' || p.act === 'sleep' || p.act === 'tv') { const k = S.hh[p.flat]; if (n.food < 62 && p.act !== 'sleep' && k && k.food > 0) { k.food -= .25; n.food = 88; } }
@@ -132,6 +135,7 @@ function talk(S, a, b) {
   ra.d = rb.d = S.day; for (const [p, q] of [[a, b], [b, a]]) if (p.news.dis && !q.news.dis && S.dis) { q.news.dis = 1; Dis.react(S, q); }
   const like = 1 - (Math.abs(a.tr.out - b.tr.out) + Math.abs(a.tr.kind - b.tr.kind) + Math.abs(a.tr.curious - b.tr.curious)) / 1.4 + (a.hob.some(h => b.hob.includes(h)) ? .3 : 0); let d = like * 5 + gauss() * 3 + ((a.mood + b.mood) / 2 - 50) * .05;
   const fam = ra.k === 'family' || ra.k === 'partner', fight = chance(.012 + Math.max(0, 40 - Math.min(a.mood, b.mood)) * .0022 + Math.max(0, .4 - a.tr.kind) * .05 + (ra.a < -20 ? .12 : 0) - (fam ? .004 : 0));
+  Pol.chat(S, a, b); Sport.chat(S, a, b);
   if (fight) { d = -range(12, 34); const t = A > 14 && B > 14 && chance(.4) ? pick(S.lawLog.length ? ['about the ' + LAW[S.lawLog[0].id].name.toLowerCase() + ' law'] : ['about politics']) : pick(A < 14 ? ['over whose turn it was', 'over a football', 'about who said what'] : ['about money', 'over something tiny', 'about the washing up', 'about the past', 'about being late again']); remember(S, a, `Had a row with ${b.fn} ${t}.`, fam ? -10 : -7, b.id); remember(S, b, `${a.fn} had a go at me ${t}.`, fam ? -10 : -8, a.id); if (ra.a < -45 && A > 16 && B > 16 && chance(.12)) { const h = chance(.5) ? a : b, o = h === a ? b : a; o.hurt = clamp(o.hurt + range(8, 25), 0, 90); remember(S, o, `${name(h)} hit me.`, -22, h.id); crime(S, h, 'assault', o); } }
   else if (chance(.05 + like * .05) && d > 3) { const s = pick(A < 14 || B < 14 ? [['made up a game with rules nobody else understands', 7], ['shared their crisps', 4], ['told me a secret', 6]] : [['told me a story that had me crying with laughter', 8], ['listened. Really listened', 9], ['lent me a book', 5], ['gave me good advice', 7], [`taught me something about ${b.hob[0]}`, 6]]); remember(S, a, `${b.fn} ${s[0]}.`, s[1], b.id); d += 6; a.sk.people = clamp(a.sk.people + .5, 0, 100); }
   if (chance(.06)) { const k = pick(SKILLS); if (b.sk[k] > a.sk[k] + 20) a.sk[k] += 1; }
@@ -183,6 +187,7 @@ export function makePlan(S, p) {
   let t = free + 15 + Math.abs(j(10)) * 50, out = false; const k = S.hh[p.flat], late = cs && !(p.tr.disc < .28 && chance(.5)) ? cs : 1700, max = Math.min(bed - 40, late);
   if (p.d !== LOCAL) { add(t, weighted([[2, 'tv'], [2, 'hobby'], [1, 'visit'], [1, 'park'], [.8, 'shop']]), 'far'); add(t + 150, 'home', 'far'); add(bed, 'sleep', 'far'); return done(); }
   const elder = !S.hh[p.flat] || !S.people.length || p.partner == null || p.id < p.partner; const go = (act, pl, len) => { if (t > max - 25 || stay) return false; add(t, act, pl); t += len + walkT(pl) + 6; out = true; return true; };
+  t = Sport.plan(S, p, day, t, { add, H, stay, max }); t = Pol.plan(S, p, day, t, { add, stay, max, walkT });
   if (k && k.food < 2.4 && a >= 16 && (elder || chance(.3)) && shopOpen && t < (dow === 6 ? 1000 : 1240)) { k.food += .01; go('shop', 'shop', 35); }
   if (dow === 5 && p.app < 34 && a > 15 && chance(.55) && (S.laws.protest || p.auth < -.1 && chance(.5)) && t < 960) { t = Math.max(t, 830 + j(11) * 40); if (go('protest', 'square', 120)) { p.protested = S.day; if (!S.laws.protest && chance(.25 * S.laws.police / 100)) crime(S, p, 'illegal protest'); } }
   const fr = Object.entries(p.rel).filter(([i, r]) => r.a > 34 && r.k !== 'partner' && S.byId.get(+i)?.alive && S.byId.get(+i).d === LOCAL && S.byId.get(+i).flat >= 0 && S.byId.get(+i).flat !== p.flat).map(x => +x[0]);
@@ -233,6 +238,7 @@ function hourly(S) {
   S.snow = clamp(S.snow + (W.k === 'snow' ? .14 : 0) - Math.max(0, W.temp - .8) * .012 - (W.k === 'rain' ? .05 : 0), 0, 1);
   const R = S.country.reliable; if (h >= 16 && h <= 23 && R < .96 && chance((1 - R) * .5) || R < .25) { if (!S.out) { S.out = 1; if (R >= .25) news(S, 'Power cut across the district.', 'energy', null, 1); } } else if (chance(.5)) S.out = 0;
   S.util.power = S.out ? 0 : S.util.grid; if (!S.dis) { S.util.grid = Math.min(1, S.util.grid + .01); S.util.food = Math.min(1, S.util.food + .01); }
+  Sport.hour(S, h);
   if (h === 24 || h === 0) daily(S);
 }
 export function die(S, p, how) {
@@ -285,6 +291,7 @@ function daily(S) {
   }
   S.open = null; if (N % 7 === 0) assignCars(S); immigrate(S); if (S.people.length > 2600) { const drop = S.people.filter(p => !p.alive && N - p.diedOn > 168 && !S.faved.includes(p.id)).slice(0, 200).map(p => p.id), s = new Set(drop); S.people = S.people.filter(p => !s.has(p.id)); drop.forEach(i => S.byId.delete(i)); }
   if (N % 7 === 0) { const low = C.approval < 30; if (low) news(S, `Protests in several districts. Approval is down to ${Math.round(C.approval)}%.`, 'politics', null, 1); }
+  Sport.daily(S); Pol.daily(S);
 }
 function immigrate(S) { if (S.dis) return; const n = S.people.reduce((s, p) => s + (p.alive && p.d === LOCAL), 0), r = [0, .16, .5][S.laws.migration]; if (n < 1900 && chance(r)) { const f = freeFlat(S); if (f < 0) return; const g = household(S, f); S.hh[f] = { food: 2 }; for (const p of g) { p.since = S.t; enter(p, p.at); makePlan(S, p); if (ageOf(p, S.day) > 5) remember(S, p, `First night in ${flatInfo(f).b.name}. New start.`, 8); } news(S, `The ${g[0].ln} household moved into ${flatInfo(f).label}.`, 'local', g[0].id); } }
 

@@ -39,6 +39,7 @@ export const LAWS = [
   { id: 'nuclear', g: 'Roads and energy', name: 'Nuclear', min: 0, max: 100, step: 5, def: 15, f: pct, mix: 1, d: 'Clean and steady, but expensive.', sup: (p, v) => (v - 15) / 200 * (p.lean) },
   { id: 'renew', g: 'Roads and energy', name: 'Wind and solar', min: 0, max: 100, step: 5, def: 20, f: pct, mix: 1, d: 'Clean and cheap. Rely on it alone and still winter nights go dark.', sup: (p, v) => (v - 20) / 160 * (.4 - p.lean * .5) },
 ];
+  LAWS.push({ id: 'voteAge', g: 'Social', name: 'Voting age', min: 14, max: 25, step: 1, def: 18, f: v => v + ' yrs', d: 'Who gets a say on polling day.', sup: (p, v) => (p.age >= 16 && p.age < Math.min(v, 30) && v > 18 ? -.8 : p.age >= v && p.age < 18 ? .7 : 0) + (v - 18) * p.auth * .07 });
 export const LAW = Object.fromEntries(LAWS.map(l => [l.id, l]));
 export const defaults = () => Object.fromEntries(LAWS.map(l => [l.id, l.def]));
 export const show = (l, v) => l.type === 'toggle' ? (v ? 'Yes' : 'No') : l.type === 'choice' ? l.opts[v] : l.f(v);

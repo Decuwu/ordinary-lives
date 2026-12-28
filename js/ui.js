@@ -5,6 +5,7 @@ import { ageOf, name, SKILLS, HOBBIES } from './people.js';
 import { LAWS, LAW, show, support } from './laws.js';
 import { DISTRICTS, GROUPS, LOCAL, total, mood, distPop, distMood, mixOf } from './country.js';
 import { places, buildings, flatInfo } from './world.js';
+import { installCivic } from './civicui.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const body = $('#body'), sheet = $('#sheet'), P = v => Math.round(v) + '%', dot = m => `<i class="dot" style="background:${T.moodCol(m)}"></i>`;
 export class UI {
@@ -81,3 +82,4 @@ export class UI {
   }
   toast(t, big, who) { const b = document.createElement('button'); b.textContent = t; if (big) b.className = 'big'; if (who) b.dataset.p = who; else b.dataset.a = 'news'; const T = $('#toasts'); T.prepend(b); while (T.children.length > 3) T.lastChild.remove(); setTimeout(() => b.remove(), big ? 9000 : 6000); }
 }
+installCivic(UI);
